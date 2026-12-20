@@ -8,13 +8,13 @@ import { makePages } from './content.mjs';
 
 /** The address the site will have once online. Change it here if you host it elsewhere. */
 export const SITE = process.env.SITE ?? 'https://jeremygachet.github.io';
-/** The ai-toolset project, which holds the texts of the 118 tools. */
+/** The ai-toolset project, which holds the texts of the 120 tools. */
 const TOOLSET = process.env.TOOLSET ?? path.resolve(import.meta.dirname, '../Jellykit');
 const ROOT = import.meta.dirname, OUT = path.join(ROOT, 'docs');
 const LANGS = ['en', 'fr'];
 const read = (f) => fs.readFileSync(f, 'utf8').replaceAll('\r\n', '\n');
 
-// --- The 118 tools, read from their documentation -----------------------------
+// --- The 120 tools, read from their documentation -----------------------------
 const GUIDE = { en: read(`${TOOLSET}/docs/toolset.md`), fr: read(`${TOOLSET}/docs/fr/toolset.md`) };
 const FOLDER = { en: 'docs/tools', fr: 'docs/fr/outils' };
 
@@ -43,7 +43,7 @@ const families = (l) => {
 };
 const FAMILIES = { en: families('en'), fr: families('fr') };
 const TOOLS = { en: FAMILIES.en.flatMap((f) => f.tools), fr: FAMILIES.fr.flatMap((f) => f.tools) };
-if (TOOLS.en.length !== 118 || TOOLS.en.some((t, i) => t.name !== TOOLS.fr[i].name)) throw new Error('The two lists of tools do not match');
+if (TOOLS.en.length !== 120 || TOOLS.en.some((t, i) => t.name !== TOOLS.fr[i].name)) throw new Error('The two lists of tools do not match');
 
 // --- Pages ---------------------------------------------------------------------
 const pages = makePages({ FAMILIES, TOOLS, GUIDE });
@@ -86,7 +86,7 @@ function shell(p, l) {
     ? `<a class="name" href="${url('home')}"><svg class="jay" role="img" aria-label="jaycreation"><use href="#jay-logo"/></svg></a>`
     : `<a class="name" href="${url(p.parent ?? p.key)}">${p.icon ? `<img src="${asset(p.icon)}" width="32" height="32" alt="">` : ''}${esc(p.name)}</a>`;
   const data = p.data?.(c, abs(l));
-  const foot = [['toolset', 'Toolset', t('118 tools for Claude Code', '118 outils pour Claude Code')], ['kernelpulse', 'KernelPulse', t('Process monitor', 'Moniteur de processus')], ['ocria', 'OCRia-nano Desktop', t('PDF to Markdown', 'Du PDF au Markdown')], ['scoreboard', 'Krakathon scoreboard', t('Scores for a coding contest', 'Scores d’un concours de code')]];
+  const foot = [['toolset', 'Toolset', t('120 tools for Claude Code', '120 outils pour Claude Code')], ['kernelpulse', 'KernelPulse', t('Process monitor', 'Moniteur de processus')], ['ocria', 'OCRia-nano Desktop', t('PDF to Markdown', 'Du PDF au Markdown')], ['scoreboard', 'Krakathon scoreboard', t('Scores for a coding contest', 'Scores d’un concours de code')]];
   return `<!DOCTYPE html>
 <html lang="${l}">
 <head>

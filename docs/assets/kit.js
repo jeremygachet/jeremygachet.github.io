@@ -39,15 +39,21 @@
   /* Toolset: the search */
   const q = $('#q');
   if (q) {
-    const plain = (s) => s.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
+    // One space before each word. Every sign that is not a letter or a digit separates two words.
+    const plain = (s) => ` ${s.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/[^a-z0-9]+/g, ' ').trim()}`;
+    // A word matches the start of a word. It may run over two words: "qrcode" finds "qr code".
+    const starts = (text, w) => {
+      for (let i = w.length; i > 1 || i === w.length; i--) if (text.includes(i === w.length ? ` ${w}` : ` ${w.slice(0, i)} ${w.slice(i)}`)) return true;
+      return false;
+    };
     const fams = $$('.fam').map((f) => ({
       f, small: $('small', f), all: $('small', f).textContent,
-      tools: $$('li', f).map((li) => ({ li, text: plain(`${li.textContent} ${li.dataset.words} ${$('h3', f).textContent} ${$('a', li).textContent.replaceAll('_', ' ')}`) })),
+      tools: $$('li', f).map((li) => ({ li, text: plain(`${$('a', li).textContent} ${li.lastChild.textContent} ${li.dataset.words} ${$('h3', f).firstChild.textContent}`) })),
     }));
     const search = () => {
-      const words = plain(q.value).split(/\s+/).filter(Boolean); let total = 0;
+      const words = plain(q.value).split(' ').filter((w) => w && !/^(tool|outil)s?$/.test(w)); let total = 0;
       for (const { f, tools, small, all } of fams) {
-        let n = 0; for (const t of tools) { const hit = words.every((w) => t.text.includes(w)); t.li.hidden = !hit; n += hit; }
+        let n = 0; for (const t of tools) { const hit = words.every((w) => starts(t.text, w)); t.li.hidden = !hit; n += hit; }
         f.hidden = !n; total += n;
         small.textContent = n === tools.length ? all : `${n} ${fr ? (n === 1 ? 'outil' : 'outils') : (n === 1 ? 'tool' : 'tools')}`;
       }
