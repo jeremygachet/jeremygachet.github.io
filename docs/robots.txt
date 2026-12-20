@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://jeremygachet.github.io/sitemap.xml

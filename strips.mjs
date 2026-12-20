@@ -1,0 +1,39 @@
+// The drawn strip of each project, as wide as the page.
+import { esc } from './markdown.mjs';
+
+const long = (height, body) => `<svg viewBox="0 0 5600 ${height}" aria-hidden="true">${body}</svg>`;
+
+/** Toolset: a tape measure with one mark for each tool. */
+const tape = (tools, { on, link } = {}) => `<div class="strip tape" aria-hidden="true"${link ? ' data-read' : ''}>${tools.map((t, i) => {
+  const n = i + 1, size = n % 10 ? (n % 5 ? '' : 'five') : 'ten', cls = [size, t.name === on ? 'on' : ''].filter(Boolean).join(' ');
+  return `<i${cls ? ` class="${cls}"` : ''}${link ? ` title="${esc(`${n}. ${t.name}`)}"` : ''}>${n % 10 ? '' : `<b>${n}</b>`}</i>`;
+}).join('')}</div>`;
+
+/** KernelPulse: a pulse. */
+const beat = () => {
+  let d = 'M0 50'; for (let x = 60; x < 5600; x += 280) d += `H${x}l16-36 22 72 22-52 14 16`;
+  return `<div class="strip beat">${long(100, `<path d="${d}H5600" fill="none" stroke="#2dd4bf" stroke-width="6" stroke-linejoin="round"/>`)}</div>`;
+};
+
+/** OCRia-nano Desktop: lines of text and the line of the scanner. */
+const scan = () => {
+  const widths = [150, 90, 210, 60, 170, 120, 240, 80, 190, 110];
+  const row = (y, from) => { let x = 20, s = '', i = from; while (x < 5600) { const w = widths[i++ % 10]; s += `<rect x="${x}" y="${y}" width="${w}" height="9" rx="4.5"/>`; x += w + 18; } return s; };
+  return `<div class="strip scan">${long(96, `<g fill="#3e2f8f">${row(14, 0)}${row(73, 4)}</g><rect y="40" width="5600" height="16" fill="#ffc53d"/>`)}</div>`;
+};
+
+/** Scoreboard: every team is a boat, at its own distance. */
+const race = () => {
+  let wave = 'M0 74'; for (let x = 0; x < 5600; x += 56) wave += 'q14-13 28 0t28 0';
+  const boat = (x) => `<g transform="translate(${x} 0)"><path d="M0 52h76l-13 22H13z" fill="#ff9478"/><path d="M36 8v40H8zM42 16v32h24z" fill="#fff"/></g>`;
+  const boats = [90, 330, 420, 760, 980, 1290, 1400, 1830, 2100, 2240, 2610, 2950, 3080, 3420, 3800, 3990, 4340, 4700, 4830, 5230].map(boat).join('');
+  return `<div class="strip race">${long(96, `${boats}<path d="${wave}V96H0z" fill="#0d3b4a"/><path d="${wave}" fill="none" stroke="#fff" stroke-width="4"/>`)}</div>`;
+};
+
+/** jaycreation: the bars of the feather. */
+const feather = () => {
+  let s = ''; for (let x = -120; x < 5600; x += 84) s += `<path d="M${x} 0h36l84 96h-36z"/>`;
+  return `<div class="strip feather">${long(96, `<rect width="5600" height="96" fill="#2f7de1"/><g fill="#0a0a0a">${s}</g>`)}</div>`;
+};
+
+export const STRIPS = { tape, beat, scan, race, feather };

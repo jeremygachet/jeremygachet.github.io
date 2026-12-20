@@ -1,0 +1,246 @@
+// The pages and their texts, in English and French side by side: t('English', 'Français').
+import { command, esc, sections } from './markdown.mjs';
+
+const GH = 'https://github.com/jeremygachet';
+const spaces = (s) => s.replace(/ ([:;?!»%€])/g, '\u00a0$1').replace(/« /g, '«\u00a0');
+const three = (items) => `<div class="three">${items.map(([h, p]) => `<div><h3>${h}</h3><p>${p}</p></div>`).join('')}</div>`;
+const facts = (rows) => `<table class="stack"><tbody>${rows.map(([h, d]) => `<tr><th scope="row">${h}</th><td>${d}</td></tr>`).join('')}</tbody></table>`;
+const steps = (items) => `<ol class="steps">${items.map(([h, b]) => `<li><div><h3>${h}</h3>${b}</div></li>`).join('')}</ol>`;
+const cmds = (...c) => c.map(command).join('');
+const split = (id, title, lead, body) => `<section class="split"${id ? ` id="${id}"` : ''}><div><h2>${title}</h2>${lead ? `<p class="lead">${lead}</p>` : ''}</div><div>${body}</div></section>`;
+const hero = (title, text, acts, side = '') => `<div class="hero${side ? '' : ' solo'}"><div><h1>${title}</h1><p>${text}</p>${acts ? `<div class="acts">${acts}</div>` : ''}</div>${side}</div>`;
+const shot = (c, name, w, h, alt, caption = '') => `<figure><picture><source srcset="${c.asset(`img/${name}-${c.l}-dark.webp`)}" media="(prefers-color-scheme: dark)"><img class="shot" src="${c.asset(`img/${name}-${c.l}-light.webp`)}" width="${w}" height="${h}" alt="${esc(alt)}"></picture>${caption ? `<figcaption>${caption}</figcaption>` : ''}</figure>`;
+const app = (name, desc, os, licence) => (c, url) => ({ '@context': 'https://schema.org', '@type': 'SoftwareApplication', name, description: desc[c.l], url, operatingSystem: os, applicationCategory: 'UtilitiesApplication', offers: { '@type': 'Offer', price: 0, priceCurrency: 'EUR' }, author: { '@type': 'Organization', name: 'jaycreation' }, ...(licence && { license: licence }) });
+
+export function makePages({ FAMILIES, TOOLS, GUIDE }) {
+  /** Every text goes through here, so that French spacing is right everywhere. */
+  const w = (c) => ({ ...c, t: (en, fr) => (c.l === 'en' ? en : spaces(fr)) });
+  const pages = [];
+  const add = (p) => pages.push({ ...p, ...Object.fromEntries(['nav', 'hero', 'after', 'main'].filter((k) => p[k]).map((k) => [k, (c) => p[k](w(c))])) });
+
+  // --- Home ---------------------------------------------------------------------
+  add({
+    key: 'home', paint: 'home', brand: true, wide: true, name: 'jaycreation', slug: { en: '', fr: '' },
+    title: { en: 'jaycreation: next-generation code for AI, by AI', fr: 'jaycreation : du code nouvelle génération pour l’IA, par l’IA' },
+    desc: { en: 'The projects of jaycreation: exact tools for Claude Code, a process monitor, a PDF to Markdown app and a contest scoreboard. More than 20 years of software development.', fr: 'Les projets de jaycreation : outils exacts pour Claude Code, moniteur de processus, conversion de PDF en Markdown, tableau de scores. Plus de 20 ans de développement.' },
+    nav: ({ t, url }) => [[t('Brand', 'Marque'), url('brand')], ['GitHub', GH]],
+    hero: ({ t }) => `<div class="open"><h1>${t('Next-generation code for AI, by AI', 'Du code nouvelle génération pour l’IA, par l’IA')}</h1><p>${t('Backed by more than 20 years of software development. Pick a project to see what it does and how to install it.', 'Avec plus de 20 ans de développement logiciel derrière. Choisis un projet pour voir ce qu’il fait et comment l’installer.')}</p></div>`,
+    main: (c) => [
+      ['toolset', 'Toolset', c.t('118 exact tools for Claude Code: calculations, money, dates, units, text, CSV, JSON and PDF.', '118 outils exacts pour Claude Code : calculs, argent, dates, unités, textes, CSV, JSON et PDF.'), 'tape'],
+      ['kernelpulse', 'KernelPulse', c.t('A process monitor for Windows and Linux that names every program in plain language.', 'Un moniteur de processus pour Windows et Linux qui nomme chaque programme en langage clair.'), 'beat'],
+      ['ocria', 'OCRia-nano Desktop', c.t('Drop a PDF on the window and get Markdown, text or JSON, on Windows and Ubuntu.', 'Dépose un PDF sur la fenêtre et récupère du Markdown, du texte ou du JSON, sous Windows et Ubuntu.'), 'scan'],
+      ['scoreboard', 'Krakathon scoreboard', c.t('A live scoreboard for a coding contest, where every team is a boat. Built in 2018.', 'Un tableau de scores en direct pour un concours de code, où chaque équipe est un bateau. Créé en 2018.'), 'race'],
+    ].map(([k, n, d, s]) => `<a class="band paint" data-p="${k}" href="${c.url(k)}"><div class="wrap"><h2 class="name">${n}</h2><p>${d}</p></div>${c.strip(s)}</a>`).join('\n'),
+    data: (c, url) => ({ '@context': 'https://schema.org', '@type': 'Organization', name: 'jaycreation', url, slogan: 'Next-generation code for AI, by AI', sameAs: [GH] }),
+  });
+
+  // --- Toolset ------------------------------------------------------------------
+  const toolsetNav = (here) => ({ t, url }) => [[t('Tools', 'Outils'), url('toolset', 'tools')], [t('Install', 'Installer'), url('toolset', 'install')], ['Guide', url('toolset-guide'), here === 'guide'], ['GitHub', `${GH}/ai-toolset`]];
+  const demos = ({ t }) => [
+    [t('Working days', 'Jours ouvrés'), t('/toolset how many working days from 4 January to 26 March 2027, both days included, without public holidays?', '/toolset combien de jours ouvrés du 4 janvier au 26 mars 2027, les deux jours compris, sans jour férié ?'), t('60 days', '60 jours'), [t('82 calendar days, 22 of them at the weekend', '82 jours calendaires, dont 22 le week-end'), t('No public holiday was given, so none is left out', 'Aucun jour férié n’est donné, donc aucun n’est retiré'), t('Tool used: count_working_days', 'Outil utilisé : count_working_days')]],
+    [t('A loan', 'Un prêt'), t('/toolset what is the monthly payment for €15,000 at 4.5% over 48 months?', '/toolset quelle mensualité pour 15 000 € à 4,5 % sur 48 mois ?'), t('€342.05', '342,05 €'), [t('Total interest: €1,418.51', 'Total des intérêts : 1 418,51 €'), t('Tool used: loan', 'Outil utilisé : loan')]],
+    [t('Two contracts', 'Deux contrats'), t('/toolset what changed between contrat.pdf and contrat-v2.pdf?', '/toolset qu’est-ce qui a changé entre contrat.pdf et contrat-v2.pdf ?'), 'Page 3', [t('Before: Le prix est de 1200 euros HT.', 'Avant : Le prix est de 1200 euros HT.'), t('After: Le prix est de 1350 euros HT.', 'Après : Le prix est de 1350 euros HT.'), t('Only the text is compared, not the layout', 'Seul le texte est comparé, pas la mise en page'), t('Tool used: compare_text', 'Outil utilisé : compare_text')]],
+  ];
+  const toolsetDesc = { en: '118 exact local tools for Claude Code: calculations, money, dates, units, text, CSV, JSON and PDF. Type /toolset and ask in your own words.', fr: '118 outils exacts et locaux pour Claude Code : calculs, argent, dates, unités, textes, CSV, JSON et PDF. Tape /toolset et demande avec tes mots.' };
+  add({
+    key: 'toolset', paint: 'toolset', name: 'Toolset', slug: { en: 'toolset/', fr: 'toolset/' },
+    title: { en: 'Toolset: 118 exact tools for Claude Code', fr: 'Toolset : 118 outils exacts pour Claude Code' }, desc: toolsetDesc,
+    nav: toolsetNav(), data: app('Toolset', toolsetDesc, 'Windows, macOS, Linux'),
+    hero: (c) => hero(c.t('118 exact tools for Claude Code', '118 outils exacts pour Claude Code'), c.t('Type /toolset and ask in your own words. A program on your computer does the calculation, and Claude gives you the answer.', 'Tape /toolset et demande avec tes mots. Un programme sur ton ordinateur fait le calcul, et Claude te donne la réponse.'),
+      `<a class="btn" href="#install">${c.t('Install Toolset', 'Installer Toolset')}</a><a href="#tools">${c.t('Find a tool', 'Trouver un outil')}</a>`,
+      `<div class="demos">${demos(c).map(([, ask, big, lines], i) => `<div class="swap"${i ? ' hidden' : ''}><div class="ask"><h3>${c.t('You type', 'Tu tapes')}</h3><pre>${esc(ask)}</pre></div><div class="give"><h3>${c.t('You get', 'Tu obtiens')}</h3><div class="big">${esc(big)}</div><ul>${lines.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div></div>`).join('')}<div class="picks">${demos(c).map(([n], i) => `<button type="button" aria-pressed="${!i}">${n}</button>`).join('')}</div></div>`),
+    after: (c) => `${c.strip('tape', { link: true })}<div class="wrap read" aria-hidden="true">${c.t('One mark per tool. Point at a mark, or tap it, to see which one it is.', 'Un trait par outil. Passe sur un trait, ou touche-le, pour voir lequel c’est.')}</div>`,
+    main: (c) => `<section id="tools"><h2>${c.t('Find the tool you need', 'Trouve l’outil qu’il te faut')}</h2>
+<div class="find"><label for="q">${c.t('Search by task or by name', 'Cherche par tâche ou par nom')}<input id="q" type="search" placeholder="${c.t('merge pdf', 'fusionner pdf')}" autocomplete="off"></label><output id="count" for="q" data-all="${c.t('{n} tools', '{n} outils')}" data-some="${c.t('{n} of 118 tools', '{n} outils sur 118')}" data-one="${c.t('1 of 118 tools', '1 outil sur 118')}">${c.t('118 tools', '118 outils')}</output></div>
+<p class="lead" id="none" hidden>${c.t('No tool matches these words. Try a shorter word, such as “date”, “pdf” or “loan”.', 'Aucun outil ne correspond à ces mots. Essaie un mot plus court, comme « date », « pdf » ou « prêt ».')}</p>
+<div id="families">${FAMILIES[c.l].map((f) => `<div class="fam" id="${f.id}"><h3>${esc(f.title)}<small>${f.tools.length} ${c.t('tools', 'outils')}</small></h3><ul>${f.tools.map((x) => `<li data-words="${esc(`${x.title} ${x.page.replaceAll('-', ' ')}`)}"><a href="${c.url(`tool:${x.name}`)}">${x.name}</a>${esc(x.does)}</li>`).join('')}</ul></div>`).join('')}</div></section>
+${split('install', c.t('Install it in four steps', 'Installe-le en quatre étapes'), c.t('You need Claude Code and Node.js 24 or later. These commands work in PowerShell, on macOS and on Linux.', 'Il faut Claude Code et Node.js 24 ou plus récent. Ces commandes marchent dans PowerShell, sous macOS et sous Linux.'), steps([
+  [c.t('Get the project', 'Récupère le projet'), cmds('git clone https://github.com/jeremygachet/ai-toolset.git', 'cd ai-toolset')],
+  [c.t('Get the packages', 'Installe les paquets'), cmds('npm ci --ignore-scripts')],
+  [c.t('Build the skill', 'Construis le skill'), cmds('node scripts/build-skill.mjs "$HOME/.claude/skills/toolset"')],
+  [c.t('In Claude Code, check that it answers', 'Dans Claude Code, vérifie qu’il répond'), cmds('/toolset list')]]))}
+<section><h2>${c.t('What you can count on', 'Ce sur quoi tu peux compter')}</h2>${three([
+  [c.t('It waits for you', 'Il t’attend'), c.t('Claude never starts Toolset on its own. It runs only when you type /toolset.', 'Claude ne lance jamais Toolset de lui-même. Il ne tourne que quand tu tapes /toolset.')],
+  [c.t('It says when it is unsure', 'Il dit quand il doute'), c.t('A doubtful value gives an error that explains what to fix, not a wrong number.', 'Une valeur douteuse donne une erreur qui explique quoi corriger, pas un chiffre faux.')],
+  [c.t('Your files stay as they are', 'Tes fichiers restent intacts'), c.t('Toolset never replaces an existing file. Results go to a new one.', 'Toolset ne remplace jamais un fichier existant. Le résultat va dans un nouveau.')]])}</section>`,
+  });
+
+  const guideBody = (l) => sections(GUIDE[l].replace(/\n---\n\nToolset [\s\S]*$/, '\n')).filter((s) => !/^(Complete list|Liste complète)/.test(s.title));
+  add({
+    key: 'toolset-guide', paint: 'toolset', name: 'Toolset', parent: 'toolset', slug: { en: 'toolset/guide/', fr: 'toolset/guide/' },
+    title: { en: 'Toolset guide: install it and use it in Claude Code', fr: 'Guide de Toolset : l’installer et l’utiliser dans Claude Code' },
+    desc: { en: 'Install, use and update Toolset in Claude Code, with examples for VAT, dates, CSV and PDF, the rules for your files, and answers to common questions.', fr: 'Installer, utiliser et mettre à jour Toolset dans Claude Code, avec des exemples (TVA, dates, CSV, PDF), les règles pour tes fichiers et les questions fréquentes.' },
+    nav: toolsetNav('guide'),
+    hero: (c) => hero(c.t('How to use Toolset', 'Comment utiliser Toolset'), c.t('Installation, daily use, examples and the rules that protect your files.', 'L’installation, l’usage au quotidien, des exemples et les règles qui protègent tes fichiers.'), ''),
+    main: (c) => guideBody(c.l).map((s) => `<section class="split prose" id="${c.md(`## ${s.title}`).match(/id="([^"]+)"/)[1]}"><h2>${c.inline(s.title)}</h2><div>${c.md(s.body)}</div></section>`).join('\n'),
+  });
+
+  TOOLS.en.forEach((en, i) => {
+    const both = { en, fr: TOOLS.fr[i] };
+    const family = (l) => FAMILIES[l].find((f) => f.tools.includes(both[l]));
+    const qa = (l) => both[l].parts.find((p) => /^(Frequently asked|Questions fréquentes)/.test(p.title))?.body.split(/(?:^|\n)### /).slice(1).map((s) => [s.slice(0, s.indexOf('\n')), s.slice(s.indexOf('\n')).trim()]) ?? [];
+    const plain = (s) => s.replace(/```[\s\S]*?```/g, '').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/[`*]/g, '').replace(/\s+/g, ' ').trim();
+    add({
+      key: `tool:${en.name}`, tool: true, paint: 'toolset', name: 'Toolset', parent: 'toolset',
+      slug: { en: `toolset/tools/${en.page}/`, fr: `toolset/outils/${both.fr.page}/` },
+      title: { en: `${en.title} | Toolset`, fr: `${both.fr.title} | Toolset` }, desc: { en: en.desc, fr: both.fr.desc },
+      nav: toolsetNav(),
+      data: (c, url) => ({ '@context': 'https://schema.org', '@type': 'FAQPage', url, inLanguage: c.l, mainEntity: qa(c.l).map(([q, a]) => ({ '@type': 'Question', name: plain(q), acceptedAnswer: { '@type': 'Answer', text: plain(a) } })) }),
+      hero: (c) => { const x = both[c.l]; return `<div class="hero tool"><div><h1>${c.inline(x.title)}</h1><p>${c.inline(x.intro)}</p></div><div class="swap"><div class="ask"><h3>${c.t('You type', 'Tu tapes')}</h3><pre>/toolset ${esc(x.question)}</pre></div><div><h3>${c.t('You get', 'Tu obtiens')}</h3>${c.md(x.answer)}</div></div></div>`; },
+      after: (c) => `${c.strip('tape', { on: en.name })}<div class="wrap read">${c.t(`Tool ${i + 1} of 118, <code>${en.name}</code>, in`, `Outil ${i + 1} sur 118, <code>${en.name}</code>, dans`)} <a href="${c.url('toolset', family(c.l).id)}">${esc(family(c.l).title)}</a></div>`,
+      main: (c) => both[c.l].parts.map((p) => {
+        const faq = /^(Frequently asked|Questions fréquentes)/.test(p.title);
+        const body = faq ? `<dl>${qa(c.l).map(([q, a]) => `<dt>${c.inline(q)}</dt><dd>${c.md(a)}</dd>`).join('')}</dl>` : c.md(p.body);
+        return `<section class="split prose"><h2>${c.inline(p.title)}</h2><div>${body}</div></section>`;
+      }).join('\n'),
+    });
+  });
+
+  // --- KernelPulse --------------------------------------------------------------
+  const kp = `${GH}/kernelpulse`, kpDoc = (c, f) => `${kp}/blob/master/docs/${f}${c.l === 'fr' ? '.fr' : ''}.md`;
+  const kpDesc = { en: 'KernelPulse is a light process monitor for Windows and Linux, written in Rust. It names each program in plain language and keeps a local history.', fr: 'KernelPulse est un moniteur de processus léger pour Windows et Linux, écrit en Rust. Il nomme chaque programme en langage clair et garde un historique local.' };
+  add({
+    key: 'kernelpulse', paint: 'kernelpulse', name: 'KernelPulse', icon: 'img/kernelpulse-icon.png', slug: { en: 'kernelpulse/', fr: 'kernelpulse/' },
+    title: { en: 'KernelPulse: a process monitor for Windows and Linux', fr: 'KernelPulse : un moniteur de processus pour Windows et Linux' }, desc: kpDesc,
+    data: app('KernelPulse', kpDesc, 'Linux, Windows 10, Windows 11', 'https://www.apache.org/licenses/LICENSE-2.0'),
+    nav: (c) => [[c.t('Features', 'Fonctions'), '#features'], [c.t('Build', 'Compiler'), '#build'], ['Guide', kpDoc(c, 'USER-GUIDE')], ['GitHub', kp]],
+    hero: (c) => hero(c.t('See what every program is doing', 'Vois ce que fait chaque programme'), c.t('KernelPulse is a light process monitor for Windows and Linux. It names each program in plain language and keeps a history on your machine.', 'KernelPulse est un moniteur de processus léger pour Windows et Linux. Il nomme chaque programme en langage clair et garde un historique sur ta machine.'),
+      `<a class="btn" href="#build">${c.t('Build KernelPulse', 'Compiler KernelPulse')}</a><a href="${kp}">${c.t('Read the code', 'Lire le code')}</a>`,
+      shot(c, 'kernelpulse', 1440, 900, c.t('KernelPulse in advanced mode: one gauge per processor core and a table of processes sorted by CPU use', 'KernelPulse en mode avancé : une jauge par cœur du processeur et un tableau des processus trié par usage du processeur'), c.t('Advanced mode, with test data', 'Mode avancé, avec des données de test'))),
+    after: (c) => c.strip('beat'),
+    main: (c) => `<section id="features"><h2>${c.t('Two ways to look at your machine', 'Deux façons de regarder ta machine')}</h2>${three([
+      [c.t('Simple mode', 'Mode simple'), c.t('One row per application, with a card that says what it is, who publishes it and how much it uses.', 'Une ligne par application, avec une fiche qui dit ce que c’est, qui l’édite et ce qu’elle consomme.')],
+      [c.t('Advanced mode', 'Mode avancé'), c.t('The full htop-style view: a gauge per core, memory, load and a process table you can sort and filter.', 'La vue complète façon htop : une jauge par cœur, la mémoire, la charge et un tableau des processus à trier et filtrer.')],
+      [c.t('Alerts', 'Alertes'), c.t('A notice when a program appears for the first time, or when one uses a known system name from the wrong place.', 'Un avis quand un programme apparaît pour la première fois, ou quand il porte un nom système connu depuis le mauvais endroit.')]])}
+<div class="note"><h3>${c.t('KernelPulse is not an antivirus', 'KernelPulse n’est pas un antivirus')}</h3><p>${c.t('It helps you understand what is running. It does not detect, block or remove malware, so keep your antivirus on.', 'Il t’aide à comprendre ce qui tourne. Il ne détecte, ne bloque et ne supprime aucun logiciel malveillant : garde ton antivirus allumé.')}</p></div></section>
+${split('', c.t('A history you keep', 'Un historique à toi'), '', three([
+      [c.t('Recorded in the background', 'Enregistré en arrière-plan'), c.t('A small collector without a window takes a sample every 5 seconds.', 'Un petit collecteur sans fenêtre prend une mesure toutes les 5 secondes.')],
+      [c.t('From 5 minutes to 30 days', 'De 5 minutes à 30 jours'), c.t('Pick a period, zoom on a peak and see which application caused it.', 'Choisis une période, zoome sur un pic et vois quelle application l’a causé.')],
+      [c.t('AI only if you ask', 'L’IA seulement si tu le demandes'), c.t('You can send an analysis to an AI provider. It never happens on its own.', 'Tu peux envoyer une analyse à un fournisseur d’IA. Cela n’arrive jamais tout seul.')]]))}
+${split('', c.t('Facts', 'L’essentiel'), '', facts([
+      [c.t('Platforms', 'Systèmes'), c.t('Linux, and Windows 10 and 11. Validation on a real Windows machine is still to do.', 'Linux, et Windows 10 et 11. La validation sur une vraie machine Windows reste à faire.')],
+      [c.t('Status', 'État'), c.t('Pre-release. No binaries yet: build it from source.', 'Préversion. Pas encore de programme prêt à l’emploi : il faut compiler les sources.')],
+      [c.t('Load on the machine', 'Charge sur la machine'), c.t(`The resource targets are not met on Linux yet. <a href="${kp}#readme">See the measurements</a>`, `Les objectifs de consommation ne sont pas encore tenus sous Linux. <a href="${kp}/blob/master/README.fr.md#quelle-charge-cpu-et-ram-">Voir les mesures</a>`)],
+      [c.t('Storage', 'Stockage'), c.t('A local SQLite database. Nothing leaves your machine unless you send an AI analysis yourself.', 'Une base SQLite locale. Rien ne quitte ta machine, sauf si tu envoies toi-même une analyse à une IA.')],
+      [c.t('Languages', 'Langues'), c.t('English and French', 'Anglais et français')],
+      [c.t('License', 'Licence'), 'Apache-2.0']]))}
+${split('build', c.t('Build it from source', 'Compile-le depuis les sources'), c.t('On Windows, install Visual Studio Build Tools and rustup in place of step 2.', 'Sous Windows, installe Visual Studio Build Tools et rustup à la place de l’étape 2.'), steps([
+      [c.t('Get the project', 'Récupère le projet'), cmds(`git clone ${kp}.git`, 'cd kernelpulse')],
+      [c.t('Install the dependencies (Ubuntu)', 'Installe les dépendances (Ubuntu)'), cmds('sudo apt install build-essential pkg-config libxkbcommon-dev libgtk-3-dev libdbus-1-dev')],
+      [c.t('Build both programs', 'Compile les deux programmes'), cmds('cargo build --release -p kernelpulse -p kernelpulse-collector')],
+      [c.t('Start KernelPulse', 'Lance KernelPulse'), cmds('./target/release/kernelpulse')]]) + `<p class="lead">${c.t(`To install it for your user, or to remove it, follow the <a href="${kpDoc(c, 'BUILD')}">build guide</a>.`, `Pour l’installer pour ton compte, ou le retirer, suis le <a href="${kpDoc(c, 'BUILD')}">guide de compilation</a>.`)}</p>`)}`,
+  });
+
+  // --- OCRia-nano Desktop --------------------------------------------------------
+  const oc = `${GH}/rust-ocria-windows-linux`, rel = `${oc}/releases/latest`;
+  const ocDesc = { en: 'A free desktop app that turns PDF files into Markdown, text or JSON on your own computer, on Windows and Ubuntu, with the OCRia-nano model.', fr: 'Une application gratuite qui transforme tes PDF en Markdown, texte ou JSON sur ton ordinateur, sous Windows et Ubuntu, avec le modèle OCRia-nano.' };
+  add({
+    key: 'ocria', paint: 'ocria', name: 'OCRia-nano Desktop', icon: 'img/ocria-icon.png', slug: { en: 'ocria-nano-desktop/', fr: 'ocria-nano-desktop/' },
+    title: { en: 'OCRia-nano Desktop: convert PDF to Markdown on your computer', fr: 'OCRia-nano Desktop : convertir un PDF en Markdown sur ton ordinateur' }, desc: ocDesc,
+    data: app('OCRia-nano Desktop', ocDesc, 'Windows 10, Windows 11, Ubuntu 22.04', 'https://www.apache.org/licenses/LICENSE-2.0'),
+    nav: (c) => [[c.t('Features', 'Fonctions'), '#features'], [c.t('Install', 'Installer'), '#install'], ['Claude Code', '#plugin'], ['Guide', `${oc}/blob/main/docs/user-guide.${c.l}.md`], ['GitHub', oc]],
+    hero: (c) => hero(c.t('Drop a PDF, get Markdown', 'Dépose un PDF, récupère du Markdown'), c.t('A free desktop app that turns PDF files into Markdown, text or JSON. The conversion runs on your computer, on Windows and Ubuntu.', 'Une application gratuite qui transforme tes PDF en Markdown, texte ou JSON. La conversion se fait sur ton ordinateur, sous Windows et Ubuntu.'),
+      `<a class="btn" href="${rel}">${c.t('Download the app', 'Télécharger l’application')}</a><a href="#install">${c.t('See what it needs', 'Voir ce qu’il faut')}</a>`,
+      shot(c, 'ocria', 1120, 800, c.t('The main window: a format list, a drop zone and a list of converted files', 'La fenêtre principale : le choix du format, une zone de dépôt et la liste des fichiers convertis'))),
+    after: (c) => c.strip('scan'),
+    main: (c) => `<section id="features"><h2>${c.t('Made for a pile of files', 'Fait pour une pile de fichiers')}</h2>${three([
+      [c.t('It starts by itself', 'Il démarre tout seul'), c.t('Add up to 10 PDFs at once. They convert two at a time, in the order you added them.', 'Ajoute jusqu’à 10 PDF à la fois. Ils sont convertis deux par deux, dans l’ordre où tu les as ajoutés.')],
+      [c.t('It never overwrites', 'Il n’écrase rien'), c.t('If report.md exists, the new file becomes report (1).md.', 'Si report.md existe, le nouveau fichier devient report (1).md.')],
+      [c.t('It works offline', 'Il marche hors ligne'), c.t('Once the model is installed, the app makes no network calls of its own.', 'Une fois le modèle installé, l’application ne fait aucun appel réseau.')]])}
+<div class="note"><h3>${c.t('Check the model’s licence before using it for work', 'Vérifie la licence du modèle avant un usage professionnel')}</h3><p>${c.t('The app is free. The OCRia-nano model has its own licence, and some organisations need a commercial one from LlamaIndex.', 'L’application est gratuite. Le modèle OCRia-nano a sa propre licence, et certaines organisations ont besoin d’une licence commerciale de LlamaIndex.')} <a href="https://huggingface.co/llamaindex/OCRia-nano/blob/main/LICENSE">${c.t('Read the model’s licence', 'Lire la licence du modèle')}</a></p></div></section>
+${split('install', c.t('Install it', 'Installe-la'), c.t('The app fetches the engine and the model for you, each after a click of yours.', 'L’application va chercher le moteur et le modèle pour toi, chacun après un clic de ta part.'), steps([
+      [c.t('Install Rust, CMake and a C++ compiler', 'Installe Rust, CMake et un compilateur C++'), `<p>${c.t('Rust 1.95 or later comes from <a href="https://rustup.rs">rustup.rs</a>. They build LiteParse, the engine that reads the PDF.', 'Rust 1.95 ou plus récent s’installe avec <a href="https://rustup.rs">rustup.rs</a>. Ils servent à compiler LiteParse, le moteur qui lit le PDF.')}</p>`],
+      [c.t('Download the app', 'Télécharge l’application'), `<p>${c.t(`Take the Windows or Ubuntu file from the <a href="${rel}">latest release</a>. On Ubuntu, run <code>chmod +x</code> on it.`, `Prends le fichier Windows ou Ubuntu de la <a href="${rel}">dernière version</a>. Sous Ubuntu, lance <code>chmod +x</code> dessus.`)}</p>`],
+      [c.t('Start it and accept LiteParse', 'Lance-la et accepte LiteParse'), `<p>${c.t('The app shows the command before it runs it. The installation takes several minutes.', 'L’application montre la commande avant de la lancer. L’installation prend plusieurs minutes.')}</p>`],
+      [c.t('Install the model', 'Installe le modèle'), `<p>${c.t('One click, about 90 MB, once.', 'Un clic, environ 90 Mo, une seule fois.')}</p>`]]))}
+${split('plugin', c.t('Use it from Claude Code', 'Utilise-le dans Claude Code'), c.t('A plugin converts PDFs when you ask Claude. It works without the desktop app and without Rust, with Node.js 18 or later.', 'Un plugin convertit les PDF quand tu le demandes à Claude. Il marche sans l’application et sans Rust, avec Node.js 18 ou plus récent.'), cmds('/plugin marketplace add jeremygachet/rust-ocria-windows-linux', '/plugin install ocria-nano@jeremygachet', '/reload-plugins') + `<p class="lead">${c.t('The PDF is converted on your computer, but the text that Claude reads from the result is sent to Claude.', 'Le PDF est converti sur ton ordinateur, mais le texte que Claude lit dans le résultat est envoyé à Claude.')}</p>`)}
+${split('', c.t('Facts', 'L’essentiel'), '', facts([
+      [c.t('System', 'Système'), c.t('Windows 10 or 11, or Ubuntu 22.04 and later, on x86_64', 'Windows 10 ou 11, ou Ubuntu 22.04 et plus récent, en x86_64')],
+      [c.t('Output', 'Formats de sortie'), c.t('Markdown, text or JSON', 'Markdown, texte ou JSON')],
+      [c.t('Languages', 'Langues'), c.t('English and French', 'Anglais et français')],
+      [c.t('Engine and model', 'Moteur et modèle'), c.t('LiteParse and OCRia-nano, both published by LlamaIndex. This app is a separate project that calls them.', 'LiteParse et OCRia-nano, tous deux publiés par LlamaIndex. Cette application est un projet distinct qui les utilise.')],
+      [c.t('License', 'Licence'), c.t('MIT or Apache-2.0 for the app', 'MIT ou Apache-2.0 pour l’application')]]))}`,
+  });
+
+  // --- Krakathon scoreboard -------------------------------------------------------
+  const sb = `${GH}/scoreboard`;
+  const sbDesc = { en: 'The live scoreboard of the Krakathon coding contest in Mauritius: teams sail as boats, staff validate exercises, scores go out by email and JSON. Ruby on Rails, 2018.', fr: 'Le tableau de scores du Krakathon, un concours de code à l’île Maurice : les équipes sont des bateaux, les scores partent par e-mail et en JSON. Ruby on Rails, 2018.' };
+  add({
+    key: 'scoreboard', paint: 'scoreboard', name: 'Krakathon scoreboard', slug: { en: 'krakathon-scoreboard/', fr: 'krakathon-scoreboard/' },
+    title: { en: 'Krakathon scoreboard: live scores for a coding contest', fr: 'Krakathon scoreboard : les scores en direct d’un concours de code' }, desc: sbDesc,
+    nav: (c) => [[c.t('Features', 'Fonctions'), '#features'], ['API', '#api'], [c.t('Run it', 'Lancer'), '#run'], ['GitHub', sb]],
+    hero: (c) => hero(c.t('A coding contest scored as a boat race', 'Un concours de code joué comme une course de bateaux'), c.t('The scoreboard of the Krakathon, a coding contest in Mauritius. Every team is a boat on the map, next to its name and score.', 'Le tableau de scores du Krakathon, un concours de code à l’île Maurice. Chaque équipe est un bateau sur la carte, avec son nom et son score.'),
+      `<a class="btn" href="${sb}">${c.t('Read the code', 'Lire le code')}</a><a href="#run">${c.t('Run it yourself', 'Le lancer chez toi')}</a>`,
+      `<div class="swap"><div class="ask"><h3>${c.t('You send', 'Tu envoies')}</h3><pre>GET /api/v1/score</pre></div><div><h3>${c.t('You get (shortened)', 'Tu obtiens (extrait)')}</h3><pre>{
+  "score": [{
+    "team": { "name": "team 42", "total_score": 1600 },
+    "exo": { "name": "Create a Krakhenboard", "points": 1500 }
+  }],
+  "published": true
+}</pre></div></div>`),
+    after: (c) => c.strip('race'),
+    main: (c) => `<section id="features"><h2>${c.t('From the exercise to the big screen', 'De l’exercice au grand écran')}</h2>${three([
+      [c.t('Staff validate', 'L’organisation valide'), c.t('In the admin area, one validation links a team to an exercise. The same exercise cannot count twice for a team.', 'Dans l’administration, une validation relie une équipe à un exercice. Un même exercice ne compte pas deux fois pour une équipe.')],
+      [c.t('The total follows', 'Le total suit'), c.t('The team’s score is recalculated, and a full copy of the results is kept at every step.', 'Le score de l’équipe est recalculé, et une copie complète des résultats est gardée à chaque étape.')],
+      [c.t('You choose when to publish', 'Tu choisis quand publier'), c.t('Publishing a score or a piece of news updates the board and emails the teammates.', 'Publier un score ou une actualité met le tableau à jour et prévient les équipiers par e-mail.')]])}</section>
+${split('api', 'API', c.t('Public, read-only, in JSON.', 'Publique, en lecture seule, en JSON.'), facts([
+      ['<code>GET /api/v1/score</code>', c.t('The last published score, with its details', 'Le dernier score publié, avec le détail')],
+      ['<code>GET /api/v1/scores_history</code>', c.t('The published scores, newest first, up to 200', 'Les scores publiés, du plus récent au plus ancien, 200 au maximum')],
+      ['<code>GET /api/v1/teams</code>', c.t('The teams', 'Les équipes')],
+      ['<code>GET /api/v1/news</code>', c.t('The published news', 'Les actualités publiées')]]))}
+${split('run', c.t('Run it', 'Lance-le'), c.t('You need Ruby 2.4.1 and PostgreSQL. Set your database in config/database.yml before step 3.', 'Il faut Ruby 2.4.1 et PostgreSQL. Règle ta base dans config/database.yml avant l’étape 3.'), steps([
+      [c.t('Get the project', 'Récupère le projet'), cmds(`git clone ${sb}.git`, 'cd scoreboard')],
+      [c.t('Install the packages', 'Installe les paquets'), cmds('bundle')],
+      [c.t('Prepare the database', 'Prépare la base'), cmds('rails db:migrate', 'rails db:seed')],
+      [c.t('Start the server', 'Lance le serveur'), cmds('rails s') + `<p>${c.t('Then open localhost:3000/admin.', 'Ouvre ensuite localhost:3000/admin.')}</p>`]])
+      + `<div class="note"><h3>${c.t('An archive from 2018', 'Une archive de 2018')}</h3><p>${c.t('Ruby 2.4 and Rails 5.2 no longer get security updates, and the first admin account has a password written in the code. Keep it on your own machine.', 'Ruby 2.4 et Rails 5.2 ne reçoivent plus de correctifs de sécurité, et le premier compte administrateur a un mot de passe écrit dans le code. Garde-le sur ta machine.')}</p></div>`)}`,
+  });
+
+  // --- Brand ------------------------------------------------------------------------
+  const file = (c, f, text) => `<a href="${c.asset(`brand/${f}`)}" download>${text}</a>`;
+  const version = (c, f, ground, name, use, png) => `<figure class="ver"><div class="ground ${ground}"><img src="${c.asset(`brand/${f}.svg`)}" alt="${esc(name)}"></div><figcaption><span><strong>${name}</strong> ${use}</span><span class="get">${file(c, `${f}.svg`, 'SVG')}${png ? file(c, `${png}.png`, 'PNG') : ''}</span></figcaption></figure>`;
+  add({
+    key: 'brand', paint: 'brand', brand: true, name: 'jaycreation', slug: { en: 'brand/', fr: 'marque/' },
+    title: { en: 'jaycreation brand: logo, colours and type', fr: 'Identité de marque jaycreation : logo, couleurs et typographie' },
+    desc: { en: 'The jaycreation logo, a jay’s feather in the shape of a J, with its versions, colours, typefaces, rules of use and files to download in SVG and PNG.', fr: 'Le logo jaycreation, une plume de geai en forme de J, avec ses versions, ses couleurs, ses typographies, ses règles d’usage et les fichiers SVG et PNG.' },
+    nav: (c) => [['Logo', '#logo'], [c.t('Colours', 'Couleurs'), '#colours'], [c.t('Type', 'Typographie'), '#type'], [c.t('Files', 'Fichiers'), '#files'], ['GitHub', GH]],
+    hero: (c) => `<div class="hero emblem"><div><h1>${c.t('A jay’s feather that writes a J', 'Une plume de geai qui trace un J')}</h1><p>${c.t('Jay is the English name of a bird with blue, black-barred feathers on its wings. A feather is also the first writing tool. Ours writes code.', '« Jay » est le nom anglais du geai, un oiseau aux plumes bleues barrées de noir sur les ailes. Une plume sert aussi à écrire. La nôtre écrit du code.')}</p><div class="acts"><a class="btn" href="${c.asset('brand/jaycreation-logo.zip')}" download>${c.t('Download the logo files', 'Télécharger les fichiers du logo')}</a></div></div><img src="${c.asset('brand/signe-sombre.svg')}" width="918" height="1292" alt="${c.t('The jaycreation feather: a blue side with four black bars, a white side, and a quill curved like a J', 'La plume jaycreation : un côté bleu barré de quatre traits noirs, un côté blanc et une tige courbée comme un J')}"></div>`,
+    after: (c) => c.strip('feather'),
+    main: (c) => `<section id="logo"><h2>${c.t('One logo, a version for each background', 'Un logo, une version pour chaque fond')}</h2>
+<div class="vers">
+${version(c, 'logo-baseline-clair', 'white', c.t('Main logo', 'Logo principal'), c.t('on a light background', 'sur fond clair'), 'logo-baseline-clair')}
+${version(c, 'logo-baseline-sombre', 'black', c.t('Main logo', 'Logo principal'), c.t('on a dark background', 'sur fond sombre'), 'logo-baseline-sombre')}
+${version(c, 'logo-blanc', 'blue', c.t('All white', 'Tout blanc'), c.t('on blue, or on a photo', 'sur le bleu ou sur une photo'))}
+${version(c, 'logo-noir', 'white', c.t('One colour', 'Une seule couleur'), c.t('for a stamp, an engraving or a black print', 'pour un tampon, une gravure ou une impression en noir'))}
+${version(c, 'logo-vertical-clair', 'white', 'Vertical', c.t('when the space is narrow', 'quand la place est étroite'))}
+${version(c, 'avatar-noir', 'fill', 'Avatar', c.t('for GitHub and social accounts', 'pour GitHub et les réseaux'), 'avatar-noir-1024')}
+</div></section>
+${split('', c.t('Space and size', 'Espace et taille'), '', three([
+      [c.t('Room around it', 'De l’air autour'), c.t('Leave at least the height of the letter “a” free on every side.', 'Laisse au moins la hauteur de la lettre « a » libre de chaque côté.')],
+      [c.t('With the tagline', 'Avec la baseline'), c.t('At least 240 pixels or 50 mm wide. Below that, use the logo without it.', 'Au moins 240 pixels ou 50 mm de large. En dessous, prends le logo sans baseline.')],
+      [c.t('The feather alone', 'La plume seule'), c.t('At least 20 pixels or 6 mm high, for icons and avatars.', 'Au moins 20 pixels ou 6 mm de haut, pour les icônes et les avatars.')]]))}
+<section><h2>${c.t('What to avoid', 'À éviter')}</h2><div class="vers bad">
+<figure class="ver"><div class="ground white"><img src="${c.asset('brand/logo-clair.svg')}" alt="" style="transform:scale(1.25,.62)"></div><figcaption>${c.t('Stretching or squashing it', 'L’étirer ou l’écraser')}</figcaption></figure>
+<figure class="ver"><div class="ground white"><img src="${c.asset('brand/logo-clair.svg')}" alt="" style="filter:hue-rotate(150deg)"></div><figcaption>${c.t('Changing its colours', 'Changer ses couleurs')}</figcaption></figure>
+<figure class="ver"><div class="ground black"><img src="${c.asset('brand/logo-clair.svg')}" alt=""></div><figcaption>${c.t('Using the light version on a dark background', 'Poser la version claire sur un fond sombre')}</figcaption></figure>
+</div></section>
+<section id="colours"><h2>${c.t('Three colours', 'Trois couleurs')}</h2><div class="inks">
+<div class="ink blue"><strong>${c.t('Jay blue', 'Bleu geai')}</strong><span>#2F7DE1<br>rgb(47 125 225)</span></div>
+<div class="ink black"><strong>${c.t('Feather black', 'Noir plume')}</strong><span>#0A0A0A<br>rgb(10 10 10)</span></div>
+<div class="ink white"><strong>${c.t('White', 'Blanc')}</strong><span>#FFFFFF<br>rgb(255 255 255)</span></div></div>
+<p class="lead">${c.t('On blue, write small text in black. White on this blue is only clear enough for large text and for the logo (contrast of 4.1 to 1).', 'Sur le bleu, écris les petits textes en noir. Le blanc sur ce bleu n’est assez lisible que pour les grands textes et pour le logo (contraste de 4,1 pour 1).')}</p></section>
+<section><h2>${c.t('One colour and one strip for each project', 'Une couleur et une frise par projet')}</h2><p class="lead">${c.t('Blue stays with jaycreation. Each project has its own colour, and a strip that shows what it does.', 'Le bleu reste à jaycreation. Chaque projet a sa couleur, et une frise qui montre ce qu’il fait.')}</p><div class="projects">${[['toolset', 'Toolset', '#FFC91F', 'tape'], ['kernelpulse', 'KernelPulse', '#2DD4BF', 'beat'], ['ocria', 'OCRia-nano Desktop', '#3E2F8F', 'scan'], ['scoreboard', 'Krakathon scoreboard', '#FF9478', 'race']].map(([k, n, hex, s]) => `<a class="band paint" data-p="${k}" href="${c.url(k)}"><div class="in"><h3>${n}</h3><span>${hex}</span></div>${c.strip(s)}</a>`).join('')}</div></section>
+${split('type', c.t('Two typefaces', 'Deux typographies'), c.t('Both are free, under the Open Font License.', 'Les deux sont libres, sous licence Open Font License.'), `<div class="faces"><div><img src="${c.asset('brand/logo-clair.svg')}" class="only-light" alt=""><img src="${c.asset('brand/logo-sombre.svg')}" class="only-dark" alt=""><h3>Inter</h3><p>${c.t('The name and the tagline in the logo. They are already drawn as shapes, so there is nothing to install.', 'Le nom et la baseline du logo. Ils sont déjà dessinés en formes : rien à installer.')}</p></div><div><div class="aa">Archivo</div><h3>Archivo</h3><p>${c.t('Titles and text on the websites. Wide and heavy for titles, regular for text.', 'Les titres et les textes des sites. Large et grasse pour les titres, normale pour les textes.')}</p></div></div>`)}
+${split('', c.t('The words', 'Les mots'), '', facts([
+      [c.t('Name', 'Nom'), c.t('jaycreation, in one word and lower case, even at the start of a sentence', 'jaycreation, en un mot et en minuscules, même en début de phrase')],
+      ['Baseline', c.t('Next-generation code for AI, by AI', '<span lang="en">Next-generation code for AI, by AI</span>. Elle reste en anglais dans le logo. Dans un texte français : « Du code nouvelle génération pour l’IA, par l’IA ».')],
+      [c.t('Short description', 'Description courte'), c.t('Next-generation code for AI, by AI. Backed by more than 20 years of software development.', 'Du code nouvelle génération pour l’IA, par l’IA. Avec plus de 20 ans de développement logiciel derrière.')]]))}
+${split('files', c.t('Files', 'Fichiers'), c.t('SVG stays sharp at any size. PNG is for places that refuse SVG, such as a GitHub avatar.', 'Le SVG reste net à toutes les tailles. Le PNG sert là où le SVG est refusé, comme pour un avatar GitHub.'), facts([
+      [c.t('Everything', 'Tout'), file(c, 'jaycreation-logo.zip', c.t('All versions, in one ZIP file', 'Toutes les versions, dans un fichier ZIP'))],
+      ['Avatar', [['noir', c.t('black', 'noir')], ['bleu', c.t('blue', 'bleu')], ['blanc', c.t('white', 'blanc')]].map(([f, n]) => file(c, `avatar-${f}-1024.png`, `PNG 1024 × 1024, ${n}`)).join('<br>')],
+      [c.t('Sharing picture', 'Image de partage'), file(c, 'image-partage-1280x640.png', 'PNG 1280 × 640')],
+      [c.t('Website icon', 'Icône de site'), `${file(c, 'favicon.svg', 'SVG')}<br>${file(c, 'favicon-180.png', 'PNG 180 × 180')}<br>${file(c, 'favicon-32.png', 'PNG 32 × 32')}`],
+      [c.t('Feather alone', 'Plume seule'), [['clair', c.t('for a light background', 'pour fond clair')], ['sombre', c.t('for a dark background', 'pour fond sombre')], ['blanc', c.t('all white', 'toute blanche')], ['noir', c.t('all black', 'toute noire')]].map(([f, n]) => file(c, `signe-${f}.svg`, `SVG, ${n}`)).join('<br>')]]))}`,
+  });
+  return pages;
+}
