@@ -210,3 +210,5 @@ footer .legal{margin-top:30px}
  table.stack th,table.stack td{display:block;width:auto;border:0;padding:2px 0}
  .c3 td::before,.c4 td::before{content:attr(data-th) ": ";color:var(--soft)}
 }
+.note+p{margin-top:20px}
+#main .three+.lead,section>.three+.lead{margin:32px 0 0}

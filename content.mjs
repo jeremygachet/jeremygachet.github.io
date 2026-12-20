@@ -45,7 +45,7 @@ export function makePages({ FAMILIES, TOOLS, GUIDE }) {
   add({
     key: 'toolset', paint: 'toolset', name: 'Toolset', slug: { en: 'toolset/', fr: 'toolset/' },
     title: { en: 'Toolset: 118 exact tools for Claude Code', fr: 'Toolset : 118 outils exacts pour Claude Code' }, desc: toolsetDesc,
-    nav: toolsetNav(), data: app('Toolset', toolsetDesc, 'Windows, macOS, Linux'),
+    nav: toolsetNav(), data: app('Toolset', toolsetDesc, 'Windows, macOS, Linux', 'https://www.apache.org/licenses/LICENSE-2.0'),
     hero: (c) => hero(c.t('118 exact tools for Claude Code', '118 outils exacts pour Claude Code'), c.t('Type /toolset and ask in your own words. A program on your computer does the calculation, and Claude gives you the answer.', 'Tape /toolset et demande avec tes mots. Un programme sur ton ordinateur fait le calcul, et Claude te donne la réponse.'),
       `<a class="btn" href="#install">${c.t('Install Toolset', 'Installer Toolset')}</a><a href="#tools">${c.t('Find a tool', 'Trouver un outil')}</a>`,
       `<div class="demos">${demos(c).map(([, ask, big, lines], i) => `<div class="swap"${i ? ' hidden' : ''}><div class="ask"><h3>${c.t('You type', 'Tu tapes')}</h3><pre>${esc(ask)}</pre></div><div class="give"><h3>${c.t('You get', 'Tu obtiens')}</h3><div class="big">${esc(big)}</div><ul>${lines.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div></div>`).join('')}<div class="picks">${demos(c).map(([n], i) => `<button type="button" aria-pressed="${!i}">${n}</button>`).join('')}</div></div>`),
@@ -62,7 +62,7 @@ ${split('install', c.t('Install it in four steps', 'Installe-le en quatre étape
 <section><h2>${c.t('What you can count on', 'Ce sur quoi tu peux compter')}</h2>${three([
   [c.t('It waits for you', 'Il t’attend'), c.t('Claude never starts Toolset on its own. It runs only when you type /toolset.', 'Claude ne lance jamais Toolset de lui-même. Il ne tourne que quand tu tapes /toolset.')],
   [c.t('It says when it is unsure', 'Il dit quand il doute'), c.t('A doubtful value gives an error that explains what to fix, not a wrong number.', 'Une valeur douteuse donne une erreur qui explique quoi corriger, pas un chiffre faux.')],
-  [c.t('Your files stay as they are', 'Tes fichiers restent intacts'), c.t('Toolset never replaces an existing file. Results go to a new one.', 'Toolset ne remplace jamais un fichier existant. Le résultat va dans un nouveau.')]])}</section>`,
+  [c.t('Your files stay as they are', 'Tes fichiers restent intacts'), c.t('Toolset never replaces an existing file. Results go to a new one.', 'Toolset ne remplace jamais un fichier existant. Le résultat va dans un nouveau.')]])}<p class="lead">${c.t('Free and open source, under the <a href="https://github.com/jeremygachet/ai-toolset/blob/main/LICENSE">Apache 2.0 license</a>. The engines come from <a href="https://github.com/jellykitsite/jellykitsite.github.io">JellyKit</a>, under the MIT license.', 'Gratuit et libre, sous <a href="https://github.com/jeremygachet/ai-toolset/blob/main/LICENSE">licence Apache 2.0</a>. Les moteurs viennent de <a href="https://github.com/jellykitsite/jellykitsite.github.io">JellyKit</a>, sous licence MIT.')}</p></section>`,
   });
 
   const guideBody = (l) => sections(GUIDE[l].replace(/\n---\n\nToolset [\s\S]*$/, '\n')).filter((s) => !/^(Complete list|Liste complète)/.test(s.title));
@@ -193,7 +193,7 @@ ${split('run', c.t('Run it', 'Lance-le'), c.t('You need Ruby 2.4.1 and PostgreSQ
       [c.t('Install the packages', 'Installe les paquets'), cmds('bundle')],
       [c.t('Prepare the database', 'Prépare la base'), cmds('rails db:migrate', 'rails db:seed')],
       [c.t('Start the server', 'Lance le serveur'), cmds('rails s') + `<p>${c.t('Then open localhost:3000/admin.', 'Ouvre ensuite localhost:3000/admin.')}</p>`]])
-      + `<div class="note"><h3>${c.t('An archive from 2018', 'Une archive de 2018')}</h3><p>${c.t('Ruby 2.4 and Rails 5.2 no longer get security updates, and the first admin account has a password written in the code. Keep it on your own machine.', 'Ruby 2.4 et Rails 5.2 ne reçoivent plus de correctifs de sécurité, et le premier compte administrateur a un mot de passe écrit dans le code. Garde-le sur ta machine.')}</p></div>`)}`,
+      + `<div class="note"><h3>${c.t('An archive from 2018', 'Une archive de 2018')}</h3><p>${c.t('Ruby 2.4 and Rails 5.2 no longer get security updates, and the first admin account has a password written in the code. Keep it on your own machine.', 'Ruby 2.4 et Rails 5.2 ne reçoivent plus de correctifs de sécurité, et le premier compte administrateur a un mot de passe écrit dans le code. Garde-le sur ta machine.')}</p></div><p>${c.t(`Open source, under the <a href="${sb}/blob/master/LICENSE">Apache 2.0 license</a>.`, `Libre, sous <a href="${sb}/blob/master/LICENSE">licence Apache 2.0</a>.`)}</p>`)}`,
   });
 
   // --- Brand ------------------------------------------------------------------------
