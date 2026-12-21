@@ -58,6 +58,8 @@ for (const [f, s] of html) {
     if (tries.length !== 1) say(`needs one section#try, has ${tries.length}`);
     else if (!tool) say('section#try has no tool');
     else if (!catalog.operations[tool]) say(`tool ${tool} is not in catalog.json`);
+    const entry = s.match(/<script type="application\/json" class="try-entry">([\s\S]*?)<\/script>/)?.[1];
+    if (!entry || entry !== JSON.stringify(catalog.operations[tool]).replaceAll('<', '\\u003c')) say('the form entry in the page is not the one of catalog.json');
     if (tries.length === 1 && path.posix.normalize(path.posix.join(path.posix.dirname(f), app)).replace(/\/$/, '') !== APP) say(`data-app ${app} does not resolve to ${APP}/`);
   } else if (tries.length) say('section#try on a page that is not a tool page');
   // The Toolset page: one filter button per family, plus "All"

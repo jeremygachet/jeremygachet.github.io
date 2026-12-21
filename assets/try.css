@@ -36,6 +36,11 @@
 .try-check{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding-block:4px;font-weight:550;cursor:pointer}
 .try-check input{flex:none;width:22px;height:22px;margin:0;accent-color:var(--ink);cursor:pointer}
 
+/* A list of codes: one row for each */
+.try-rows{display:grid;gap:14px}
+.try-row{display:grid;gap:6px;justify-items:start}
+.try-row label{font-weight:600}
+
 /* Options */
 .try-more{border-top:2px solid var(--ink);padding-top:4px}
 .try-more>summary,.try-request>summary{display:flex;align-items:center;min-height:48px;cursor:pointer;font-weight:700;list-style:none}

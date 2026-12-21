@@ -13,6 +13,10 @@ const TOOLSET = process.env.TOOLSET ?? path.resolve(import.meta.dirname, '../Jel
 const ROOT = import.meta.dirname, OUT = path.join(ROOT, 'docs');
 const LANGS = ['en', 'fr'];
 const read = (f) => fs.readFileSync(f, 'utf8').replaceAll('\r\n', '\n');
+/** The browser version of ai-toolset. Its catalogue gives each tool page the entry of its form. */
+const BROWSER = path.join(TOOLSET, 'dist/browser');
+if (!fs.existsSync(BROWSER)) throw new Error(`${BROWSER} is missing: run "npm run build:browser" in ai-toolset first`);
+const ENTRIES = JSON.parse(read(path.join(BROWSER, 'catalog.json'))).operations;
 
 // --- The tools, read from their documentation -----------------------------
 const GUIDE = { en: read(`${TOOLSET}/docs/toolset.md`), fr: read(`${TOOLSET}/docs/fr/toolset.md`) };
@@ -73,7 +77,7 @@ function context(p, l) {
     if (!fs.existsSync(path.join(TOOLSET, local))) throw new Error(`Unknown link ${href} in ${p.key}`);
     return `https://github.com/jeremygachet/ai-toolset/blob/main/${local}`;
   };
-  return { l, t: (en, fr) => (l === 'en' ? en : fr), url, asset: (f) => rel(`assets/${f}`), app: rel('toolset/app/'), md: (s) => markdown(s, link), inline: (s) => inline(s, link), strip: (n, o) => STRIPS[n](TOOLS[l], { href: (name) => url(`tool:${name}`), ...o }) };
+  return { l, t: (en, fr) => (l === 'en' ? en : fr), url, asset: (f) => rel(`assets/${f}`), app: rel('toolset/app/'), entry: (name) => ENTRIES[name], md: (s) => markdown(s, link), inline: (s) => inline(s, link), strip: (n, o) => STRIPS[n](TOOLS[l], { href: (name) => url(`tool:${name}`), ...o }) };
 }
 
 const symbols = read(path.join(ROOT, 'logo-symbols.svg')).trim();
@@ -148,8 +152,6 @@ for (const f of fs.readdirSync(path.join(ROOT, 'assets'), { recursive: true, wit
   const from = path.join(f.parentPath, f.name); write(path.relative(ROOT, from), fs.readFileSync(from));
 }
 // The program of the Try it module, from the browser version of ai-toolset. Its files have hashes in their names, so the old copy goes first.
-const BROWSER = path.join(TOOLSET, 'dist/browser');
-if (!fs.existsSync(BROWSER)) throw new Error(`${BROWSER} is missing: run "npm run build:browser" in ai-toolset first`);
 fs.rmSync(path.join(OUT, 'toolset/app'), { recursive: true, force: true });
 for (const f of fs.readdirSync(BROWSER, { recursive: true, withFileTypes: true })) {
   if (!f.isFile()) continue;

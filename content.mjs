@@ -101,7 +101,7 @@ ${split('install', c.t('Install it in four steps', 'Installe-le en quatre étape
       hero: (c) => { const x = both[c.l]; return `<div class="hero tool"><div><h1>${c.inline(x.title)}</h1><p>${c.inline(x.intro)}</p></div><div class="swap"><div class="ask"><h3>${c.t('You type', 'Tu tapes')}</h3><pre>/toolset ${esc(x.question)}</pre></div><div><h3>${c.t('You get', 'Tu obtiens')}</h3>${c.md(x.answer)}</div></div></div>`; },
       after: (c) => ruler(c, `${c.t(`Tool ${i + 1} of ${COUNT}, <code>${en.name}</code>, in`, `Outil ${i + 1} sur ${COUNT}, <code>${en.name}</code>, dans`)} <a href="${c.url('toolset', family(c.l).id)}">${esc(family(c.l).title)}</a>`, en.name),
       end: (c) => allTools(c, FAMILIES[c.l], en.name),
-      main: (c) => `<section class="split prose" id="try" data-tool="${en.name}" data-app="${c.app}" hidden><h2>${c.t(`Try <code>${en.name}</code> in your browser`, `Essaie <code>${en.name}</code> dans ton navigateur`)}</h2><div class="try"></div></section>\n` + both[c.l].parts.map((p) => {
+      main: (c) => `<section class="split prose" id="try" data-tool="${en.name}" data-app="${c.app}" hidden><h2>${c.t(`Try <code>${en.name}</code> in your browser`, `Essaie <code>${en.name}</code> dans ton navigateur`)}</h2><div class="try"></div><script type="application/json" class="try-entry">${JSON.stringify(c.entry(en.name)).replaceAll('<', '\\u003c')}</script></section>\n` + both[c.l].parts.map((p) => {
         const faq = /^(Frequently asked|Questions fréquentes)/.test(p.title);
         const body = faq ? `<dl>${qa(c.l).map(([q, a]) => `<dt>${c.inline(q)}</dt><dd>${c.md(a)}</dd>`).join('')}</dl>` : c.md(p.body);
         return `<section class="split prose"><h2>${c.inline(p.title)}</h2><div>${body}</div></section>`;

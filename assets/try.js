@@ -112,7 +112,7 @@ export function mount(section, options = {}) {
   const app = new URL(options.app ?? section.dataset.app, document.baseURI);
   const box = section.querySelector('.try');
   const number = ++instances;
-  let toolset, entry, form, busy = false, starting, collect;
+  let toolset, entry, form, busy = false, starting, collect, warming, isWarm = false, job;
   let urls = [];
 
   const state = (value, detail) => {
@@ -152,6 +152,27 @@ export function mount(section, options = {}) {
   }
   intro();
 
+  const ready = () => load(app).then((loaded) => (toolset = loaded.toolset));
+  /** Loads the code of the tool while the visitor fills the form, with a call on the example whose answer is not used. */
+  function warm() {
+    warming ??= ready()
+      .then((loaded) => loaded.run({ operation: tool, args: withOut(entry.example ?? {}) }))
+      .then(() => {
+        isWarm = true;
+      })
+      .catch(() => {
+        warming = undefined;
+      });
+    return warming;
+  }
+
+  /** The catalogue entry is in the page, so the form needs no download. A page without it reads the catalogue. */
+  async function findEntry() {
+    const inPage = section.querySelector('script.try-entry');
+    if (inPage) return JSON.parse(inPage.textContent);
+    return (await load(app)).catalog.operations[tool];
+  }
+
   function start() {
     if (box.dataset.state === 'ready' || box.dataset.state === 'running') return Promise.resolve();
     if (starting) return starting;
@@ -160,10 +181,9 @@ export function mount(section, options = {}) {
     go.textContent = L('Loading…', 'Chargement…');
     state('loading');
     say(L('Loading the tool…', "Chargement de l'outil…"));
-    starting = load(app)
-      .then(({ toolset: loaded, catalog }) => {
-        toolset = loaded;
-        entry = catalog.operations[tool];
+    starting = findEntry()
+      .then((found) => {
+        entry = found;
         if (!entry) throw new Error(L(`The catalogue has no tool named ${tool}.`, `Le catalogue n'a pas d'outil nommé ${tool}.`));
         build();
         startEl.replaceChildren(note);
@@ -172,6 +192,7 @@ export function mount(section, options = {}) {
         say('');
         state('ready');
         form.focusFirst();
+        warm();
       })
       .catch((error) => {
         say('');
@@ -209,14 +230,14 @@ export function mount(section, options = {}) {
     const id = (name) => `try${number}-${name}`;
 
     // One control with its label, its description and its error line. make() builds the control itself.
-    function field(name, spec, make, { group = false, desc: own } = {}) {
+    function field(name, spec, make, { group = false, desc: own, title = code(name) } = {}) {
       const base = id(name);
       const text = own ?? describe(name, spec);
       const desc = text.length ? h('p', { class: 'try-desc', id: `${base}-d` }, ...text) : null;
       const err = h('p', { class: 'try-error', id: `${base}-e`, hidden: true });
       const made = make(base, [desc && `${base}-d`, `${base}-e`].filter(Boolean).join(' '));
       const row = group
-        ? h('fieldset', { class: 'try-field try-group' }, h('legend', {}, code(name)), desc, made.node, err)
+        ? h('fieldset', { class: 'try-field try-group' }, h('legend', {}, title), desc, made.node, err)
         : h('div', { class: 'try-field' }, h('label', { for: base }, code(name)), desc, made.node, err);
       const control = {
         row,
@@ -234,8 +255,50 @@ export function mount(section, options = {}) {
 
     const need = (isRequired, value) => (value === undefined && isRequired ? { error: words.required } : { value });
 
+    /** The codes of create_qr: one text for each code, and one format for all. The page names the files. */
+    function qrCodes(name, spec, sample) {
+      return field(name, spec, (base, described) => {
+        const list = h('div', { class: 'try-rows' });
+        const format = h('select', { id: `${base}-format` }, h('option', { value: 'png' }, L('PNG (image)', 'PNG (image)')), h('option', { value: 'svg' }, L('SVG (for print, any size)', 'SVG (pour imprimer, toutes tailles)')));
+        const areas = () => [...list.querySelectorAll('textarea')];
+        const add = h('button', { type: 'button', class: 'try-btn', onclick: () => addRow('').focus() }, L('Add a code', 'Ajouter un code'));
+        const focus = { focus: () => (areas().find((area) => !area.value.trim()) ?? areas()[0]).focus(), setAttribute: (key, value) => areas()[0].setAttribute(key, value) };
+        let made = 0;
+        function renumber() {
+          const rows = [...list.children];
+          rows.forEach((row, index) => {
+            const label = rows.length > 1 ? L(`Text or web address of code ${index + 1}`, `Texte ou adresse web du code ${index + 1}`) : L('Text or web address', 'Texte ou adresse web');
+            row.querySelector('label').textContent = label;
+            const remove = row.querySelector('button');
+            remove.hidden = rows.length === 1;
+            remove.setAttribute('aria-label', L(`Remove code ${index + 1}`, `Retirer le code ${index + 1}`));
+          });
+          add.hidden = rows.length >= spec.maxItems;
+        }
+        function addRow(text) {
+          const area = h('textarea', { id: `${base}-${++made}`, rows: 2, 'aria-describedby': described, spellcheck: 'false', autocomplete: 'off' });
+          area.value = text;
+          const row = h('div', { class: 'try-row' }, h('label', { for: area.id }), area, h('button', { type: 'button', class: 'try-btn', onclick: () => { row.remove(); renumber(); focus.focus(); } }, L('Remove', 'Retirer')));
+          list.append(row);
+          renumber();
+          return area;
+        }
+        for (const { text } of sample) addRow(text);
+        return {
+          node: h('div', { class: 'try-rows' }, list, h('div', {}, add), h('div', { class: 'try-row' }, h('label', { for: format.id }, 'Format'), format)),
+          focus,
+          read() {
+            const texts = areas().map((area) => area.value.trim()).filter(Boolean);
+            if (!texts.length) return { error: words.required };
+            return { value: texts.map((text, index) => ({ text, output_path: `/out/${texts.length > 1 ? `code-${index + 1}` : 'code'}.${format.value}` })) };
+          }
+        };
+      }, { group: true, title: L('Your QR codes', 'Tes QR codes'), desc: [L('Each code gives one file to download.', 'Chaque code donne un fichier à télécharger.')] });
+    }
+
     /** A control for the type of the field. */
     function makeFor(name, spec, isRequired, sample) {
+      if (tool === 'create_qr' && name === 'codes') return qrCodes(name, spec, sample);
       const kind = kindOf(spec);
       if (kind === 'string' || kind === 'lines' || kind === 'json' || kind === 'scalar') {
         const own = types(spec);
@@ -411,7 +474,7 @@ export function mount(section, options = {}) {
     const main = items.filter((item) => item.isRequired).flatMap((item) => item.nodes);
     const optional = items.filter((item) => !item.isRequired).flatMap((item) => item.nodes);
     const run = h('button', { type: 'submit', class: 'try-btn try-primary' }, L('Run', 'Lancer'));
-    const stop = h('button', { type: 'button', class: 'try-btn', disabled: true, onclick: () => toolset.cancel() }, L('Stop', 'Arrêter'));
+    const stop = h('button', { type: 'button', class: 'try-btn', disabled: true, onclick: () => job?.stop() }, L('Stop', 'Arrêter'));
     formEl.replaceChildren(
       ...(entry.hint && !fr ? [h('p', { class: 'try-hint' }, entry.hint.charAt(0).toUpperCase() + entry.hint.slice(1))] : []),
       ...main,
@@ -482,11 +545,23 @@ export function mount(section, options = {}) {
   }
 
   async function call(request, files) {
-    try {
-      return await toolset.run(request, files);
-    } catch (error) {
-      return { response: { error: { code: 'INTERNAL', message: String(error?.message ?? error) } }, files: {} };
-    }
+    const failed = (errorCode, message) => ({ response: { error: { code: errorCode, message } }, files: {} });
+    const mine = {};
+    job = mine;
+    // Stop works at once, even while the code of the tool is still loading
+    const stopped = new Promise((done) => {
+      mine.stop = () => {
+        mine.isOff = true;
+        toolset?.cancel();
+        done(failed('CANCELLED', ''));
+      };
+    });
+    const work = async () => {
+      await warm();
+      const loaded = await ready();
+      return mine.isOff ? failed('CANCELLED', '') : loaded.run(request, files);
+    };
+    return Promise.race([stopped, work().catch((error) => failed('INTERNAL', `${L('The tool could not be loaded. Check the connection, then run it again.', "L'outil n'a pas pu se charger. Vérifie la connexion, puis relance.")} (${error?.message ?? error})`))]);
   }
 
   async function run() {
@@ -505,7 +580,7 @@ export function mount(section, options = {}) {
     form.stop.disabled = false;
     resultEl.setAttribute('aria-busy', 'true');
     state('running');
-    say(L('Running…', 'Calcul en cours…'));
+    say(isWarm ? L('Running…', 'Calcul en cours…') : L('Loading the tool, then running…', "Chargement de l'outil, puis calcul…"));
     revoke();
     resultEl.hidden = true;
     resultEl.replaceChildren();
