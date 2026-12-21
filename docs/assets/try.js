@@ -706,6 +706,48 @@ export function mount(section, options = {}) {
       }
     }
 
+    /**
+     * A tool that takes exactly one of `unit` and `units` (algorithm, kind, json_path alike) gets one control, so both
+     * are never sent: one choice is sent under the singular name, several under the plural one.
+     */
+    function eitherField(one, many) {
+      const sample = example[many] ?? (example[one] === undefined ? undefined : [example[one]]);
+      const lines = !fields[many].items.enum;
+      const desc = lines
+        ? [...describe(one, fields[one]), L(' One per line.', ' Un par ligne.')]
+        : [L('Tick one or several.', 'Coche une ou plusieurs cases.')];
+      const inner = lines
+        ? makeFor(many, fields[many], true, sample)
+        : field(many, fields[many], (base, described) => {
+          const boxes = fields[many].items.enum.map((choice, index) => {
+            const input = h('input', { type: 'checkbox', id: `${base}-${index}`, 'aria-describedby': described });
+            input.checked = Boolean(sample?.includes(choice));
+            return { choice, input, label: h('label', { class: 'try-check', for: input.id }, input, h('span', {}, String(choice))) };
+          });
+          return {
+            node: h('div', { class: 'try-checks' }, ...boxes.map((box) => box.label)),
+            focus: boxes[0].input,
+            read() {
+              const picked = boxes.filter(({ input }) => input.checked).map(({ choice }) => choice);
+              return need(true, picked.length ? picked : undefined);
+            }
+          };
+        }, { group: true, desc });
+      if (lines) inner.row.querySelector('.try-desc')?.replaceChildren(...desc);
+      return {
+        ...inner,
+        read(context) {
+          const read = inner.read(context);
+          if (!read.value) return read;
+          // "all" already holds the others
+          if (read.value.includes('all')) return { value: ['all'] };
+          return read.value.length === 1 ? { value: read.value[0], as: one } : read;
+        }
+      };
+    }
+    const plural = (name) => (has(`${name}s`) && /exactly one of/.test(entry.hint ?? '') && fields[`${name}s`].type === 'array' ? `${name}s` : null);
+    const singular = (name) => (name.endsWith('s') && has(name.slice(0, -1)) && plural(name.slice(0, -1)) ? name.slice(0, -1) : null);
+
     // In the order of the catalogue; a source is placed where its first field is
     const doneSlots = new Set();
     for (const name of Object.keys(fields)) {
@@ -717,10 +759,13 @@ export function mount(section, options = {}) {
         }
         continue;
       }
-      if (used.has(name)) continue;
-      const control = makeFor(name, fields[name], required.has(name), example[name]);
+      if (used.has(name) || plural(name)) continue;
+      const one = singular(name);
+      const control = one ? eitherField(one, name) : makeFor(name, fields[name], required.has(name), example[name]);
       if (name === 'suffix' && has('output_folder')) conditions.push([control.row, () => modeOf('') === 'paths']);
-      items.push({ nodes: [control.row], isRequired: required.has(name) });
+      // eitherField keeps the control that field() registered, with its own reading
+      if (one) controls.set(name, control);
+      items.push({ nodes: [control.row], isRequired: Boolean(one) || required.has(name) });
     }
 
     const main = items.filter((item) => item.isRequired).flatMap((item) => item.nodes);
@@ -728,7 +773,7 @@ export function mount(section, options = {}) {
     const run = h('button', { type: 'submit', class: 'try-btn try-primary' }, L('Run', 'Lancer'));
     const stop = h('button', { type: 'button', class: 'try-btn', disabled: true, onclick: () => job?.stop() }, L('Stop', 'Arrêter'));
     formEl.replaceChildren(
-      ...(entry.hint && !fr && !listOf ? [h('p', { class: 'try-hint' }, entry.hint.charAt(0).toUpperCase() + entry.hint.slice(1))] : []),
+      ...(entry.hint && !fr && !listOf && !Object.keys(fields).some(plural) ? [h('p', { class: 'try-hint' }, entry.hint.charAt(0).toUpperCase() + entry.hint.slice(1))] : []),
       ...main,
       // When nothing is required, the options are the whole form: no need to fold them
       ...(optional.length && main.length === 0 ? [h('div', { class: 'try-fields' }, ...optional)] : optional.length
@@ -772,7 +817,7 @@ export function mount(section, options = {}) {
         const read = control.read(context);
         control.setError(read.error ?? '');
         if (read.error) errors.push({ name, message: read.error, control });
-        else if (read.value !== undefined) args[name] = read.value;
+        else if (read.value !== undefined) args[read.as ?? name] = read.value;
       }
       // The files that the tool writes: a name that suits the tool, always under /out
       const many = modeOf('') === 'paths';
