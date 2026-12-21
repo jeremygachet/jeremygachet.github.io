@@ -50,6 +50,17 @@ const TOOLS = { en: FAMILIES.en.flatMap((f) => f.tools), fr: FAMILIES.fr.flatMap
 const COUNT = TOOLS.en.length;
 if (TOOLS.fr.length !== COUNT || TOOLS.en.some((t, i) => t.name !== TOOLS.fr[i].name)) throw new Error('The two lists of tools do not match');
 
+/** The fields of each step of transform_csv, without those given once for the table. Their descriptions come from the page of each tool. */
+const SHARED = ['text', 'path', 'encoding', 'delimiter', 'has_header', 'output_path'];
+const stepFields = (l, name) => {
+  const { parts } = TOOLS[l].find((t) => t.name === name), { fields, required } = ENTRIES[name];
+  const about = new Map(parts.flatMap((p) => [...p.body.matchAll(/^\| `(\w+)` \|.*(?<!\\)\| (.+) \|$/gm)]).map(([, field, text]) => [field, text.replaceAll('`', '').replaceAll('\\|', '|')]));
+  const own = Object.keys(fields).filter((field) => !SHARED.includes(field));
+  for (const field of own) if (!about.has(field)) throw new Error(`${name}: no description for ${field} (${l})`);
+  return { fields: Object.fromEntries(own.map((field) => [field, { ...fields[field], about: about.get(field) }])), required: required.filter((field) => own.includes(field)) };
+};
+const STEPS = Object.fromEntries(LANGS.map((l) => [l, Object.fromEntries(ENTRIES.transform_csv.fields.steps.items.properties.operation.enum.map((name) => [name, stepFields(l, name)]))]));
+
 // --- Pages ---------------------------------------------------------------------
 const pages = makePages({ FAMILIES, TOOLS, GUIDE, COUNT });
 const byKey = new Map(pages.map((p) => [p.key, p]));
@@ -77,7 +88,7 @@ function context(p, l) {
     if (!fs.existsSync(path.join(TOOLSET, local))) throw new Error(`Unknown link ${href} in ${p.key}`);
     return `https://github.com/jeremygachet/ai-toolset/blob/main/${local}`;
   };
-  return { l, t: (en, fr) => (l === 'en' ? en : fr), url, asset: (f) => rel(`assets/${f}`), app: rel('toolset/app/'), entry: (name) => ENTRIES[name], md: (s) => markdown(s, link), inline: (s) => inline(s, link), strip: (n, o) => STRIPS[n](TOOLS[l], { href: (name) => url(`tool:${name}`), ...o }) };
+  return { l, t: (en, fr) => (l === 'en' ? en : fr), url, asset: (f) => rel(`assets/${f}`), app: rel('toolset/app/'), entry: (name) => ENTRIES[name], steps: STEPS[l], md: (s) => markdown(s, link), inline: (s) => inline(s, link), strip: (n, o) => STRIPS[n](TOOLS[l], { href: (name) => url(`tool:${name}`), ...o }) };
 }
 
 const symbols = read(path.join(ROOT, 'logo-symbols.svg')).trim();

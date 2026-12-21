@@ -2,6 +2,8 @@
 // Plain ES module. The form, the result and the files are all made from the catalogue entry; no code is written for one tool.
 // Nothing from the visitor, the catalogue or the result is ever put in a page as HTML: every node is made with textContent.
 
+import { PRICE_UNITS, UNITS, unitName } from './try-units.js';
+
 const fr = document.documentElement.lang === 'fr';
 const L = (en, other) => (fr ? other : en);
 
@@ -20,6 +22,22 @@ const h = (tag, attrs = {}, ...kids) => {
   return el;
 };
 const code = (text) => h('code', {}, text);
+/** The options of a menu, from groups: [title, { value: text }]. A group without a title is not framed. */
+const choices = (groups) => groups.flatMap(([title, texts]) => {
+  const list = Object.entries(texts).map(([value, text]) => h('option', { value }, text));
+  return title ? h('optgroup', { label: title }, ...list) : list;
+});
+
+const STEP_NAMES = {
+  clean_cells: L('Clean the cells', 'Nettoyer les cellules'),
+  handle_duplicates: L('Handle duplicates', 'Traiter les doublons'),
+  fill_or_drop_missing: L('Handle empty cells', 'Traiter les cellules vides'),
+  sort_filter: L('Sort and filter', 'Trier et filtrer'),
+  merge_columns: L('Merge columns', 'Fusionner des colonnes'),
+  split_column: L('Split a column', 'Découper une colonne'),
+  change_delimiter: L('Change the delimiter', 'Changer le séparateur'),
+  format_layout: L('Change the layout', 'Changer la présentation')
+};
 
 const SCALARS = ['string', 'number', 'integer'];
 const types = (field) => (Array.isArray(field.type) ? field.type : field.type ? [field.type] : []);
@@ -228,11 +246,13 @@ export function mount(section, options = {}) {
     const items = [];
     const slots = {};
     const id = (name) => `try${number}-${name}`;
+    // Where a new control goes. A step of transform_csv has controls of its own
+    let scope = { controls, prefix: '', describe };
 
     // One control with its label, its description and its error line. make() builds the control itself.
     function field(name, spec, make, { group = false, desc: own, title = code(name) } = {}) {
-      const base = id(name);
-      const text = own ?? describe(name, spec);
+      const base = scope.prefix ? scope.prefix + name : id(name);
+      const text = own ?? scope.describe(name, spec);
       const desc = text.length ? h('p', { class: 'try-desc', id: `${base}-d` }, ...text) : null;
       const err = h('p', { class: 'try-error', id: `${base}-e`, hidden: true });
       const made = make(base, [desc && `${base}-d`, `${base}-e`].filter(Boolean).join(' '));
@@ -249,56 +269,287 @@ export function mount(section, options = {}) {
         },
         focus: () => made.focus.focus()
       };
-      controls.set(name, control);
+      scope.controls.set(name, control);
       return control;
     }
 
     const need = (isRequired, value) => (value === undefined && isRequired ? { error: words.required } : { value });
 
-    /** The codes of create_qr: one text for each code, and one format for all. The page names the files. */
-    function qrCodes(name, spec, sample) {
+    /** One small labelled control of a row. */
+    function cell(base, label, type, value, { described, groups, min, max, step, isOptional = false, onchange } = {}) {
+      const el = type === 'select' ? h('select', { id: base, 'aria-describedby': described, ...(onchange && { onchange }) }, ...choices(groups))
+        : type === 'area' ? h('textarea', { id: base, rows: 2, 'aria-describedby': described, spellcheck: 'false', autocomplete: 'off' })
+        : h('input', { id: base, type, min, max, step: type === 'number' ? step ?? 'any' : null, 'aria-describedby': described, autocomplete: 'off' });
+      if (value !== undefined) el.value = String(value);
+      return {
+        el,
+        label,
+        node: h('div', { class: 'try-cell' }, h('label', { for: base }, label), el),
+        isText: type !== 'select',
+        read() {
+          const { validity } = el;
+          if (validity.badInput) return { error: words.notNumber };
+          if (el.value.trim() === '') return isOptional || type === 'select' ? {} : { error: words.required };
+          if (validity.rangeUnderflow) return { error: L(`At least ${min}.`, `Au moins ${min}.`) };
+          if (validity.rangeOverflow) return { error: L(`At most ${max}.`, `Au plus ${max}.`) };
+          if (validity.stepMismatch) return { error: L('A whole number is needed.', 'Il faut un nombre entier.') };
+          return { value: type === 'number' ? Number(el.value) : el.value.trim() };
+        }
+      };
+    }
+
+    /** A row made of cells. compose() turns their values into one item of the list. A row left empty is not sent. */
+    function cellsRow(cells, compose) {
+      return {
+        node: h('div', { class: 'try-cells' }, ...Object.values(cells).map((one) => one.node)),
+        focus: () => Object.values(cells)[0].el.focus(),
+        read() {
+          const shown = Object.entries(cells).filter(([, one]) => !one.node.hidden);
+          const texts = shown.filter(([, one]) => one.isText);
+          const isBlank = texts.length > 0 && texts.every(([, { el }]) => el.value.trim() === '' && !el.validity.badInput);
+          const values = {};
+          let bad;
+          for (const [key, one] of shown) {
+            const read = isBlank ? {} : one.read();
+            one.el.setAttribute('aria-invalid', read.error ? 'true' : 'false');
+            if (read.error) bad ??= { error: `${one.label}${L(':', ' :')} ${read.error}`, focus: () => one.el.focus() };
+            else if (read.value !== undefined) values[key] = read.value;
+          }
+          return isBlank ? {} : bad ?? { value: compose(values) };
+        }
+      };
+    }
+
+    /** A list of rows, each with its own controls. The visitor adds, removes and, when the order counts, moves them. */
+    function listField(name, spec, sample, { title, desc, noun, add: addLabel, isOrdered = false, after = null, row, finish = (values) => values }) {
+      const least = spec.minItems ?? 1;
       return field(name, spec, (base, described) => {
         const list = h('div', { class: 'try-rows' });
-        const format = h('select', { id: `${base}-format` }, h('option', { value: 'png' }, L('PNG (image)', 'PNG (image)')), h('option', { value: 'svg' }, L('SVG (for print, any size)', 'SVG (pour imprimer, toutes tailles)')));
-        const areas = () => [...list.querySelectorAll('textarea')];
-        const add = h('button', { type: 'button', class: 'try-btn', onclick: () => addRow('').focus() }, L('Add a code', 'Ajouter un code'));
-        const focus = { focus: () => (areas().find((area) => !area.value.trim()) ?? areas()[0]).focus(), setAttribute: (key, value) => areas()[0].setAttribute(key, value) };
-        let made = 0;
-        function renumber() {
-          const rows = [...list.children];
-          rows.forEach((row, index) => {
-            const label = rows.length > 1 ? L(`Text or web address of code ${index + 1}`, `Texte ou adresse web du code ${index + 1}`) : L('Text or web address', 'Texte ou adresse web');
-            row.querySelector('label').textContent = label;
-            const remove = row.querySelector('button');
-            remove.hidden = rows.length === 1;
-            remove.setAttribute('aria-label', L(`Remove code ${index + 1}`, `Retirer le code ${index + 1}`));
+        const rows = [];
+        let made = 0, bad;
+        const add = h('button', { type: 'button', class: 'try-btn', onclick: () => addRow().focus() }, addLabel);
+        function arrange() {
+          rows.forEach((one, index) => {
+            const called = `${noun} ${index + 1}`;
+            one.legend.textContent = called;
+            one.remove.hidden = rows.length <= least;
+            one.remove.setAttribute('aria-label', `${L('Remove', 'Retirer')}, ${called}`);
+            one.up.hidden = !isOrdered || index === 0;
+            one.up.setAttribute('aria-label', `${L('Move up', 'Monter')}, ${called}`);
+            one.actions.hidden = one.remove.hidden && one.up.hidden;
           });
-          add.hidden = rows.length >= spec.maxItems;
+          list.replaceChildren(...rows.map((one) => one.box));
+          add.hidden = rows.length >= (spec.maxItems ?? 100);
         }
-        function addRow(text) {
-          const area = h('textarea', { id: `${base}-${++made}`, rows: 2, 'aria-describedby': described, spellcheck: 'false', autocomplete: 'off' });
-          area.value = text;
-          const row = h('div', { class: 'try-row' }, h('label', { for: area.id }), area, h('button', { type: 'button', class: 'try-btn', onclick: () => { row.remove(); renumber(); focus.focus(); } }, L('Remove', 'Retirer')));
-          list.append(row);
-          renumber();
-          return area;
+        function addRow(item) {
+          const one = { ...row(`${base}-${++made}`, described, item), legend: h('legend') };
+          one.up = h('button', { type: 'button', class: 'try-btn', onclick() {
+            const at = rows.indexOf(one);
+            rows.splice(at, 1);
+            rows.splice(at - 1, 0, one);
+            arrange();
+            (one.up.hidden ? one : one.up).focus();
+          } }, L('Move up', 'Monter'));
+          one.remove = h('button', { type: 'button', class: 'try-btn', onclick() {
+            const at = rows.indexOf(one);
+            rows.splice(at, 1);
+            arrange();
+            rows[Math.min(at, rows.length - 1)].focus();
+          } }, L('Remove', 'Retirer'));
+          one.actions = h('div', { class: 'try-actions' }, one.up, one.remove);
+          one.box = h('fieldset', { class: 'try-item' }, one.legend, one.node, one.actions);
+          rows.push(one);
+          arrange();
+          return one;
         }
-        for (const { text } of sample) addRow(text);
+        for (const item of sample ?? []) addRow(item);
+        while (rows.length < least) addRow();
         return {
-          node: h('div', { class: 'try-rows' }, list, h('div', {}, add), h('div', { class: 'try-row' }, h('label', { for: format.id }, 'Format'), format)),
-          focus,
+          node: h('div', { class: 'try-rows' }, list, h('div', {}, add), after),
+          focus: { focus: () => (bad ?? rows[0]).focus() },
           read() {
-            const texts = areas().map((area) => area.value.trim()).filter(Boolean);
-            if (!texts.length) return { error: words.required };
-            return { value: texts.map((text, index) => ({ text, output_path: `/out/${texts.length > 1 ? `code-${index + 1}` : 'code'}.${format.value}` })) };
+            const values = [];
+            let error, empty;
+            bad = undefined;
+            rows.forEach((one, index) => {
+              const read = one.read();
+              if (read.error) {
+                error ??= `${noun} ${index + 1}, ${read.error}`;
+                bad ??= read;
+              } else if (read.value === undefined) empty ??= one;
+              else values.push(read.value);
+            });
+            if (error) return { error };
+            if (values.length < least) {
+              bad = empty;
+              return { error: least === 1 ? words.required : L(`At least ${least} are needed.`, `Il en faut au moins ${least}.`) };
+            }
+            return { value: finish(values) };
           }
         };
-      }, { group: true, title: L('Your QR codes', 'Tes QR codes'), desc: [L('Each code gives one file to download.', 'Chaque code donne un fichier à télécharger.')] });
+      }, { group: true, title, desc: [desc] });
+    }
+
+    /** The lists that would otherwise be JSON. */
+    const LISTS = {
+      create_qr() {
+        const format = cell(id('format'), 'Format', 'select', 'png', { groups: [['', { png: 'PNG (image)', svg: L('SVG (for print, any size)', 'SVG (pour imprimer, toutes tailles)') }]] });
+        return {
+          field: 'codes',
+          title: L('Your QR codes', 'Tes QR codes'),
+          desc: L('Each code gives one file to download.', 'Chaque code donne un fichier à télécharger.'),
+          noun: 'Code',
+          add: L('Add a code', 'Ajouter un code'),
+          after: format.node,
+          row: (base, described, item) => cellsRow({ text: cell(base, L('Text or web address', 'Texte ou adresse web'), 'area', item?.text, { described }) }, ({ text }) => text),
+          finish: (texts) => texts.map((text, index) => ({ text, output_path: `/out/${texts.length > 1 ? `code-${index + 1}` : 'code'}.${format.el.value}` }))
+        };
+      },
+      weighted_average: () => ({
+        field: 'items',
+        title: L('Your values', 'Tes valeurs'),
+        desc: L('The weights are relative: they need not add up to 100.', "Les coefficients sont relatifs : leur total n'a pas besoin de faire 100."),
+        noun: L('Value', 'Valeur'),
+        add: L('Add a value', 'Ajouter une valeur'),
+        row: (base, described, item) => cellsRow({
+          value: cell(`${base}-v`, L('Value', 'Valeur'), 'number', item?.value, { described }),
+          weight: cell(`${base}-w`, L('Weight', 'Coefficient'), 'number', item?.weight, { described, min: 0 }),
+          label: cell(`${base}-l`, L('Name (optional)', 'Nom (facultatif)'), 'text', item?.label, { described, isOptional: true })
+        }, (values) => values)
+      }),
+      compare_unit_prices: () => ({
+        field: 'items',
+        title: L('Your products', 'Tes produits'),
+        desc: L('All prices in the same currency. The price is for the whole quantity.', 'Tous les prix dans la même monnaie. Le prix est celui de toute la quantité.'),
+        noun: L('Product', 'Produit'),
+        add: L('Add a product', 'Ajouter un produit'),
+        row: (base, described, item) => cellsRow({
+          name: cell(`${base}-n`, L('Name', 'Nom'), 'text', item?.name, { described }),
+          price: cell(`${base}-p`, L('Price', 'Prix'), 'number', item?.price, { described, min: 0 }),
+          quantity: cell(`${base}-q`, L('Quantity', 'Quantité'), 'number', item?.quantity, { described, min: 0 }),
+          unit: cell(`${base}-u`, L('Unit', 'Unité'), 'select', item?.unit ?? 'kg', { described, groups: PRICE_UNITS })
+        }, (values) => values)
+      }),
+      add_subtract_durations: () => ({
+        field: 'entries',
+        title: L('Your durations', 'Tes durées'),
+        desc: L('A box left empty counts as 0.', 'Une case vide compte pour 0.'),
+        noun: L('Duration', 'Durée'),
+        add: L('Add a duration', 'Ajouter une durée'),
+        row(base, described, item) {
+          const [hours, minutes, seconds] = item?.duration.split(':').map(Number) ?? [];
+          const part = (key, label, value, max) => cell(`${base}-${key}`, label, 'number', value, { described, min: 0, max, step: 1, isOptional: true });
+          return cellsRow({
+            op: cell(`${base}-o`, L('Operation', 'Opération'), 'select', item?.op ?? 'add', { described, groups: [['', { add: L('+ add', '+ ajouter'), subtract: L('− subtract', '− soustraire') }]] }),
+            hours: part('h', L('Hours', 'Heures'), hours),
+            minutes: part('m', 'Minutes', minutes, 59),
+            seconds: part('s', L('Seconds', 'Secondes'), seconds, 59)
+          }, (values) => ({ op: values.op, duration: ['hours', 'minutes', 'seconds'].map((key) => String(values[key] ?? 0).padStart(2, '0')).join(':') }));
+        }
+      }),
+      arrange_pages: () => ({
+        field: 'page_plan',
+        title: L('The pages of the new PDF, in order', "Les pages du nouveau PDF, dans l'ordre"),
+        desc: L('A page that is not in the list is left out. The same page can be there several times.', 'Une page absente de la liste est retirée. Une même page peut y être plusieurs fois.'),
+        noun: 'Position',
+        add: L('Add a page', 'Ajouter une page'),
+        isOrdered: true,
+        row(base, described, item) {
+          const show = () => {
+            for (const key of ['page', 'rotate']) cells[key].node.hidden = cells.kind.el.value === 'blank';
+          };
+          const cells = {
+            kind: cell(`${base}-k`, L('Content', 'Contenu'), 'select', item?.blank ? 'blank' : 'page', { described, onchange: show, groups: [['', { page: L('Page of the PDF', 'Page du PDF'), blank: L('Blank page', 'Page blanche') }]] }),
+            page: cell(`${base}-p`, L('Page number', 'Numéro de page'), 'number', item?.page, { described, min: 1, step: 1 }),
+            rotate: cell(`${base}-r`, 'Rotation', 'select', item?.rotate ?? '', { described, groups: [['', { '': L('none', 'aucune') }], ['', { 90: L('90° to the right', '90° vers la droite') }], ['', { 180: '180°' }], ['', { 270: L('90° to the left', '90° vers la gauche') }]] })
+          };
+          show();
+          return cellsRow(cells, ({ kind, page, rotate }) => (kind === 'blank' ? { blank: true } : { page, ...(rotate && { rotate: Number(rotate) }) }));
+        }
+      }),
+      transform_csv() {
+        const inPage = section.querySelector('script.try-steps');
+        if (!inPage) return null;
+        const steps = JSON.parse(inPage.textContent);
+        return {
+          field: 'steps',
+          title: L('The steps, in order', "Les étapes, dans l'ordre"),
+          desc: L('Each step works on the table that the one before gave.', 'Chaque étape travaille sur le tableau donné par la précédente.'),
+          noun: L('Step', 'Étape'),
+          add: L('Add a step', 'Ajouter une étape'),
+          isOrdered: true,
+          row(base, described, item) {
+            const body = h('div', { class: 'try-fields' });
+            const kind = cell(`${base}-op`, L('What it does', "Ce qu'elle fait"), 'select', item?.operation ?? 'clean_cells', { described, onchange: () => fill(), groups: [['', Object.fromEntries(Object.keys(steps).map((key) => [key, STEP_NAMES[key] ?? key]))]] });
+            let inner;
+            // The fields of the tool of this step, made as on its own page
+            function fill(args = {}) {
+              const { fields: own, required: needs } = steps[kind.el.value];
+              const outer = scope;
+              inner = new Map();
+              scope = { controls: inner, prefix: `${base}-`, describe: (key, one) => [one.about] };
+              const needed = [], others = [];
+              for (const [key, one] of Object.entries(own)) (needs.includes(key) ? needed : others).push(makeFor(key, one, needs.includes(key), args[key]).row);
+              scope = outer;
+              // sort_filter needs nothing by itself, but does nothing without its settings
+              const fold = h('details', { class: 'try-more', open: kind.el.value === 'sort_filter' }, h('summary', {}, `${L('Settings', 'Réglages')} (${others.length})`), h('div', { class: 'try-fields' }, ...others));
+              body.replaceChildren(...needed, ...(others.length ? [fold] : []));
+            }
+            fill(item?.args);
+            return {
+              node: h('div', { class: 'try-fields' }, kind.node, body),
+              focus: () => kind.el.focus(),
+              read() {
+                const args = {};
+                let bad;
+                for (const [key, control] of inner) {
+                  const read = control.read();
+                  control.setError(read.error ?? '');
+                  if (read.error) {
+                    bad ??= { error: `${key}${L(':', ' :')} ${read.error}`, focus() {
+                      const fold = control.row.closest('details');
+                      if (fold) fold.open = true;
+                      control.focus();
+                    } };
+                  } else if (read.value !== undefined) args[key] = read.value;
+                }
+                return bad ?? { value: { operation: kind.el.value, ...(Object.keys(args).length && { args }) } };
+              }
+            };
+          }
+        };
+      }
+    };
+
+    /** convert_unit: the type of measure, and two menus with the units of that type. */
+    const unitMenus = [];
+    let category;
+    function unitField(name, spec, sample) {
+      if (name === 'category') {
+        return field(name, spec, (base, described) => {
+          category = h('select', { id: base, 'aria-describedby': described, onchange() {
+            const { groups, pair } = UNITS[category.value];
+            unitMenus.forEach((menu, index) => {
+              menu.replaceChildren(...choices(groups));
+              menu.value = pair[index];
+            });
+          } }, ...choices([['', Object.fromEntries(spec.enum.map((key) => [key, UNITS[key].title]))]]));
+          category.value = sample;
+          return { node: category, focus: category, read: () => ({ value: category.value }) };
+        });
+      }
+      return field(name, spec, (base, described) => {
+        const menu = h('select', { id: base, 'aria-describedby': described }, ...choices(UNITS[category.value].groups));
+        menu.value = sample;
+        unitMenus.push(menu);
+        return { node: menu, focus: menu, read: () => ({ value: menu.value }) };
+      }, { desc: [name === 'from_unit' ? L('The unit you have.', "L'unité de départ.") : L('The unit you want.', "L'unité d'arrivée.")] });
     }
 
     /** A control for the type of the field. */
     function makeFor(name, spec, isRequired, sample) {
-      if (tool === 'create_qr' && name === 'codes') return qrCodes(name, spec, sample);
+      if (listOf?.field === name && scope.controls === controls) return listField(name, spec, sample, listOf);
+      if (tool === 'convert_unit' && name !== 'value') return unitField(name, spec, sample);
       const kind = kindOf(spec);
       if (kind === 'string' || kind === 'lines' || kind === 'json' || kind === 'scalar') {
         const own = types(spec);
@@ -417,6 +668,7 @@ export function mount(section, options = {}) {
       }, { desc: [hint] });
     }
 
+    const listOf = LISTS[tool]?.();
     const used = new Set(OUTPUTS);
     for (const { sfx, names } of SLOTS) if (names.some(has)) [...names, `encoding${sfx}`].forEach((name) => used.add(name));
     const modeOf = (sfx) => slots[sfx]?.mode() ?? null;
@@ -476,7 +728,7 @@ export function mount(section, options = {}) {
     const run = h('button', { type: 'submit', class: 'try-btn try-primary' }, L('Run', 'Lancer'));
     const stop = h('button', { type: 'button', class: 'try-btn', disabled: true, onclick: () => job?.stop() }, L('Stop', 'Arrêter'));
     formEl.replaceChildren(
-      ...(entry.hint && !fr ? [h('p', { class: 'try-hint' }, entry.hint.charAt(0).toUpperCase() + entry.hint.slice(1))] : []),
+      ...(entry.hint && !fr && !listOf ? [h('p', { class: 'try-hint' }, entry.hint.charAt(0).toUpperCase() + entry.hint.slice(1))] : []),
       ...main,
       // When nothing is required, the options are the whole form: no need to fold them
       ...(optional.length && main.length === 0 ? [h('div', { class: 'try-fields' }, ...optional)] : optional.length
@@ -571,6 +823,8 @@ export function mount(section, options = {}) {
     summary.hidden = errors.length === 0;
     summary.textContent = errors.length ? `${errors.length === 1 ? L('One field to check', 'Un champ à vérifier') : L(`${errors.length} fields to check`, `${errors.length} champs à vérifier`)}: ${errors.map((e) => e.name).join(', ')}.` : '';
     if (errors.length) {
+      say('');
+      resultEl.hidden = true;
       errors[0].control.focus();
       state('invalid');
       return null;
@@ -604,7 +858,7 @@ export function mount(section, options = {}) {
       state('stopped');
       return answer;
     }
-    show(answer, saved);
+    show(answer, saved, used);
     const count = Object.keys(answer.files ?? {}).length;
     say(failure ? L('There is a problem, see below.', 'Il y a un problème, voir ci-dessous.') : count ? count === 1 ? L('Done. One new file below.', 'Terminé. Un nouveau fichier ci-dessous.') : L(`Done. ${count} new files below.`, `Terminé. ${count} nouveaux fichiers ci-dessous.`) : L('Done.', 'Terminé.'));
     state(failure ? 'error' : 'done', failure?.code);
@@ -662,7 +916,7 @@ export function mount(section, options = {}) {
     return button;
   };
 
-  function show(answer, saved) {
+  function show(answer, saved, used) {
     const response = answer.response ?? {};
     if (response.error) {
       const { message, fix, code: errorCode } = response.error;
@@ -673,7 +927,7 @@ export function mount(section, options = {}) {
     const copy = [];
     if (response.result !== undefined) {
       const scalar = isScalar(response.result);
-      parts.push(section2(L('Result', 'Résultat'), scalar ? h('p', { class: 'try-big' }, typeof response.result === 'boolean' ? (response.result ? words.yes : words.no) : String(response.result)) : value(response.result)));
+      parts.push(section2(L('Result', 'Résultat'), scalar ? h('p', { class: 'try-big' }, typeof response.result === 'boolean' ? (response.result ? words.yes : words.no) : String(response.result)) : value(tool === 'convert_unit' ? { ...response.result, unit: unitName(used.category, response.result.unit) } : response.result)));
       copy.push(scalar ? String(response.result) : JSON.stringify(response.result, null, 2));
     }
     if (response.untrusted_content !== undefined) {

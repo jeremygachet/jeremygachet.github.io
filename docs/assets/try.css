@@ -36,10 +36,14 @@
 .try-check{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding-block:4px;font-weight:550;cursor:pointer}
 .try-check input{flex:none;width:22px;height:22px;margin:0;accent-color:var(--ink);cursor:pointer}
 
-/* A list of codes: one row for each */
+/* A list: one framed group for each item */
 .try-rows{display:grid;gap:14px}
-.try-row{display:grid;gap:6px;justify-items:start}
-.try-row label{font-weight:600}
+.try-item{border:2px solid var(--line);border-radius:6px;padding:10px 16px 16px;margin:0;display:grid;gap:14px}
+.try-item>legend{font-weight:650;padding:0 6px}
+.try-cells{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:12px 14px;align-items:end}
+.try-cell{display:grid;gap:6px}
+.try-cell[hidden],.try-item .try-actions[hidden]{display:none}
+.try-cell label{font-weight:600}
 
 /* Options */
 .try-more{border-top:2px solid var(--ink);padding-top:4px}
@@ -104,6 +108,7 @@
  .try-dl{grid-template-columns:minmax(0,1fr);gap:2px}
  .try-dl dd{margin-bottom:10px}
  .try-source{padding:12px}
+ .try-item{padding:8px 12px 14px}
  .try-result{padding-left:12px}
 }
 @media(prefers-reduced-motion:reduce){.try *{transition:none!important;scroll-behavior:auto!important}}
