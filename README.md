@@ -17,7 +17,7 @@ English at the root, French in `fr/`. The site is plain HTML in `docs/`, made by
 | `assets/brand/` | The official logo and its versions |
 | `build.mjs` | Page frame, language links, sitemap, `llms.txt` |
 
-The pages of the 128 tools come from the documentation of [ai-toolset](https://github.com/jeremygachet/ai-toolset), read from `../Jellykit`. Set `TOOLSET` if it is elsewhere, and build again after a change there.
+The pages of the tools come from the documentation of [ai-toolset](https://github.com/jeremygachet/ai-toolset), read from `../Jellykit`. Set `TOOLSET` if it is elsewhere, and build again after a change there.
 
 ## Put it online with GitHub Pages
 
