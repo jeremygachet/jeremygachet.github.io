@@ -14,11 +14,20 @@ const hero = (title, text, acts, side = '') => `<div class="hero${side ? '' : ' 
 const shot = (c, name, w, h, alt, caption = '') => `<figure><picture><source srcset="${c.asset(`img/${name}-${c.l}-dark.webp`)}" media="(prefers-color-scheme: dark)"><img class="shot" src="${c.asset(`img/${name}-${c.l}-light.webp`)}" width="${w}" height="${h}" alt="${esc(alt)}"></picture>${caption ? `<figcaption>${caption}</figcaption>` : ''}</figure>`;
 const app = (name, desc, os, licence) => (c, url) => ({ '@context': 'https://schema.org', '@type': 'SoftwareApplication', name, description: desc[c.l], url, operatingSystem: os, applicationCategory: 'UtilitiesApplication', offers: { '@type': 'Offer', price: 0, priceCurrency: 'EUR' }, author: { '@type': 'Organization', name: 'jaycreation' }, ...(licence && { license: licence }) });
 
-export function makePages({ FAMILIES, TOOLS, GUIDE }) {
+/** One tool as a list item: the single place where a tool link is drawn. */
+const toolItem = (c, x, { current, words } = {}) => `<li${words ? ` data-words="${esc(`${x.title} ${x.page.replaceAll('-', ' ')}`)}"` : ''}><a href="${c.url(`tool:${x.name}`)}"${current ? ' aria-current="page"' : ''}>${x.name}</a>${esc(x.does)}</li>`;
+
+/** The ruler and its reading line: one component for the Toolset page and every tool page. */
+const ruler = (c, line, on) => `${c.strip('tape', { link: true, on })}<div class="wrap read"${on ? '' : ' aria-hidden="true"'}>${line}</div>`;
+
+/** The collapsible list of every tool, drawn from the same data as the Toolset page; `current` is marked. */
+const allTools = (c, families, current) => `<details class="all-tools wrap"><summary>${c.t(`All ${families.reduce((n, f) => n + f.tools.length, 0)} tools`, `Les ${families.reduce((n, f) => n + f.tools.length, 0)} outils`)}</summary>${families.map((f) => `<h3>${esc(f.title)}</h3><ul>${f.tools.map((x) => toolItem(c, x, { current: x.name === current })).join('')}</ul>`).join('')}</details>`;
+
+export function makePages({ FAMILIES, TOOLS, GUIDE, COUNT }) {
   /** Every text goes through here, so that French spacing is right everywhere. */
   const w = (c) => ({ ...c, t: (en, fr) => (c.l === 'en' ? en : spaces(fr)) });
   const pages = [];
-  const add = (p) => pages.push({ ...p, ...Object.fromEntries(['nav', 'hero', 'after', 'main'].filter((k) => p[k]).map((k) => [k, (c) => p[k](w(c))])) });
+  const add = (p) => pages.push({ ...p, ...Object.fromEntries(['nav', 'hero', 'after', 'main', 'end'].filter((k) => p[k]).map((k) => [k, (c) => p[k](w(c))])) });
 
   // --- Home ---------------------------------------------------------------------
   add({
@@ -28,7 +37,7 @@ export function makePages({ FAMILIES, TOOLS, GUIDE }) {
     nav: ({ t, url }) => [[t('Brand', 'Marque'), url('brand')], ['GitHub', GH]],
     hero: ({ t }) => `<div class="open"><h1>${t('Next-generation code for AI, by AI', 'Du code nouvelle génération pour l’IA, par l’IA')}</h1><p>${t('Backed by more than 20 years of software development. Pick a project to see what it does and how to install it.', 'Avec plus de 20 ans de développement logiciel derrière. Choisis un projet pour voir ce qu’il fait et comment l’installer.')}</p></div>`,
     main: (c) => [
-      ['toolset', 'Toolset', c.t('128 exact tools for Claude Code: calculations, money, dates, units, text, CSV, JSON, SQL, PDF, QR codes and barcodes.', '128 outils exacts pour Claude Code : calculs, argent, dates, unités, textes, CSV, JSON, SQL, PDF, QR codes et codes-barres.'), 'tape'],
+      ['toolset', 'Toolset', c.t(`${COUNT} exact tools for Claude Code: calculations, money, dates, units, text, CSV, JSON, SQL, PDF, QR codes and barcodes.`, `${COUNT} outils exacts pour Claude Code : calculs, argent, dates, unités, textes, CSV, JSON, SQL, PDF, QR codes et codes-barres.`), 'tape'],
       ['kernelpulse', 'KernelPulse', c.t('A process monitor for Windows and Linux that names every program in plain language.', 'Un moniteur de processus pour Windows et Linux qui nomme chaque programme en langage clair.'), 'beat'],
       ['ocria', 'OCRia-nano Desktop', c.t('Drop a PDF on the window and get Markdown, text or JSON, on Windows and Ubuntu.', 'Dépose un PDF sur la fenêtre et récupère du Markdown, du texte ou du JSON, sous Windows et Ubuntu.'), 'scan'],
       ['scoreboard', 'Krakathon scoreboard', c.t('A live scoreboard for a coding contest, where every team is a boat. Built in 2018.', 'Un tableau de scores en direct pour un concours de code, où chaque équipe est un bateau. Créé en 2018.'), 'race'],
@@ -43,19 +52,20 @@ export function makePages({ FAMILIES, TOOLS, GUIDE }) {
     [t('A loan', 'Un prêt'), t('/toolset what is the monthly payment for €15,000 at 4.5% over 48 months?', '/toolset quelle mensualité pour 15 000 € à 4,5 % sur 48 mois ?'), t('€342.05', '342,05 €'), [t('Total interest: €1,418.51', 'Total des intérêts : 1 418,51 €'), t('Tool used: loan', 'Outil utilisé : loan')]],
     [t('Two contracts', 'Deux contrats'), t('/toolset what changed between contrat.pdf and contrat-v2.pdf?', '/toolset qu’est-ce qui a changé entre contrat.pdf et contrat-v2.pdf ?'), 'Page 3', [t('Before: Le prix est de 1200 euros HT.', 'Avant : Le prix est de 1200 euros HT.'), t('After: Le prix est de 1350 euros HT.', 'Après : Le prix est de 1350 euros HT.'), t('Only the text is compared, not the layout', 'Seul le texte est comparé, pas la mise en page'), t('Tool used: compare_text', 'Outil utilisé : compare_text')]],
   ];
-  const toolsetDesc = { en: '128 exact local tools for Claude Code: calculations, money, dates, units, text, CSV, JSON, SQL, PDF, QR codes and barcodes. Type /toolset and ask in your own words.', fr: '128 outils exacts et locaux pour Claude Code : calculs, argent, dates, unités, textes, CSV, JSON, SQL, PDF, QR codes, codes-barres. Tape /toolset et demande.' };
+  const toolsetDesc = { en: `${COUNT} exact local tools for Claude Code: calculations, money, dates, units, text, CSV, JSON, SQL, PDF, QR codes and barcodes. Type /toolset and ask in your own words.`, fr: `${COUNT} outils exacts et locaux pour Claude Code : calculs, argent, dates, unités, textes, CSV, JSON, SQL, PDF, QR codes, codes-barres. Tape /toolset et demande.` };
   add({
     key: 'toolset', paint: 'toolset', name: 'Toolset', slug: { en: 'toolset/', fr: 'toolset/' },
-    title: { en: 'Toolset: 128 exact tools for Claude Code', fr: 'Toolset : 128 outils exacts pour Claude Code' }, desc: toolsetDesc,
+    title: { en: `Toolset: ${COUNT} exact tools for Claude Code`, fr: `Toolset : ${COUNT} outils exacts pour Claude Code` }, desc: toolsetDesc,
     nav: toolsetNav(), data: app('Toolset', toolsetDesc, 'Windows, macOS, Linux', 'https://www.apache.org/licenses/LICENSE-2.0'),
-    hero: (c) => hero(c.t('128 exact tools for Claude Code', '128 outils exacts pour Claude Code'), c.t('Type /toolset and ask in your own words. A program on your computer does the calculation, and Claude gives you the answer.', 'Tape /toolset et demande avec tes mots. Un programme sur ton ordinateur fait le calcul, et Claude te donne la réponse.'),
+    hero: (c) => hero(c.t(`${COUNT} exact tools for Claude Code`, `${COUNT} outils exacts pour Claude Code`), c.t('Type /toolset and ask in your own words. A program on your computer does the calculation, and Claude gives you the answer.', 'Tape /toolset et demande avec tes mots. Un programme sur ton ordinateur fait le calcul, et Claude te donne la réponse.'),
       `<a class="btn" href="#install">${c.t('Install Toolset', 'Installer Toolset')}</a><a href="#tools">${c.t('Find a tool', 'Trouver un outil')}</a>`,
       `<div class="demos">${demos(c).map(([, ask, big, lines], i) => `<div class="swap"${i ? ' hidden' : ''}><div class="ask"><h3>${c.t('You type', 'Tu tapes')}</h3><pre>${esc(ask)}</pre></div><div class="give"><h3>${c.t('You get', 'Tu obtiens')}</h3><div class="big">${esc(big)}</div><ul>${lines.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div></div>`).join('')}<div class="picks">${demos(c).map(([n], i) => `<button type="button" aria-pressed="${!i}">${n}</button>`).join('')}</div></div>`),
-    after: (c) => `${c.strip('tape', { link: true })}<div class="wrap read" aria-hidden="true">${c.t('One mark per tool. Point at a mark, or tap it, to see which one it is.', 'Un trait par outil. Passe sur un trait, ou touche-le, pour voir lequel c’est.')}</div>`,
+    after: (c) => ruler(c, c.t('One mark per tool. Point at a mark, or tap it, to see which one it is.', 'Un trait par outil. Passe sur un trait, ou touche-le, pour voir lequel c’est.')),
     main: (c) => `<section id="tools"><h2>${c.t('Find the tool you need', 'Trouve l’outil qu’il te faut')}</h2>
-<div class="find"><label for="q">${c.t('Search by task or by name', 'Cherche par tâche ou par nom')}<input id="q" type="search" placeholder="${c.t('merge pdf', 'fusionner pdf')}" autocomplete="off"></label><output id="count" for="q" data-all="${c.t('{n} tools', '{n} outils')}" data-some="${c.t('{n} of 128 tools', '{n} outils sur 128')}" data-one="${c.t('1 of 128 tools', '1 outil sur 128')}">${c.t('128 tools', '128 outils')}</output></div>
+<div class="find"><label for="q">${c.t('Search by task or by name', 'Cherche par tâche ou par nom')}<input id="q" type="search" placeholder="${c.t('merge pdf', 'fusionner pdf')}" autocomplete="off"></label><output id="count" for="q" data-all="${c.t('{n} tools', '{n} outils')}" data-some="${c.t(`{n} of ${COUNT} tools`, `{n} outils sur ${COUNT}`)}" data-one="${c.t(`1 of ${COUNT} tools`, `1 outil sur ${COUNT}`)}">${c.t(`${COUNT} tools`, `${COUNT} outils`)}</output></div>
+<div class="cats" id="cats" role="group" aria-label="${c.t('Filter by category', 'Filtrer par catégorie')}" hidden><button type="button" data-fam="" aria-pressed="true">${c.t('All', 'Tout')} <span>${COUNT}</span></button>${FAMILIES[c.l].map((f) => `<button type="button" data-fam="${f.id}" aria-pressed="false">${esc(f.title)} <span>${f.tools.length}</span></button>`).join('')}</div>
 <p class="lead" id="none" hidden>${c.t('No tool matches these words. Try a shorter word, such as “date”, “pdf” or “loan”.', 'Aucun outil ne correspond à ces mots. Essaie un mot plus court, comme « date », « pdf » ou « prêt ».')}</p>
-<div id="families">${FAMILIES[c.l].map((f) => `<div class="fam" id="${f.id}"><h3>${esc(f.title)}<small>${f.tools.length} ${c.t('tools', 'outils')}</small></h3><ul>${f.tools.map((x) => `<li data-words="${esc(`${x.title} ${x.page.replaceAll('-', ' ')}`)}"><a href="${c.url(`tool:${x.name}`)}">${x.name}</a>${esc(x.does)}</li>`).join('')}</ul></div>`).join('')}</div></section>
+<div id="families">${FAMILIES[c.l].map((f) => `<div class="fam" id="${f.id}"><h3>${esc(f.title)}<small>${f.tools.length} ${c.t('tools', 'outils')}</small></h3><ul>${f.tools.map((x) => `${toolItem(c, x, { words: true })}`).join('')}</ul></div>`).join('')}</div></section>
 ${split('install', c.t('Install it in four steps', 'Installe-le en quatre étapes'), c.t('You need Claude Code and Node.js 24 or later. These commands work in PowerShell, on macOS and on Linux.', 'Il faut Claude Code et Node.js 24 ou plus récent. Ces commandes marchent dans PowerShell, sous macOS et sous Linux.'), steps([
   [c.t('Get the project', 'Récupère le projet'), cmds('git clone https://github.com/jeremygachet/ai-toolset.git', 'cd ai-toolset')],
   [c.t('Get the packages', 'Installe les paquets'), cmds('npm ci --ignore-scripts')],
@@ -89,7 +99,8 @@ ${split('install', c.t('Install it in four steps', 'Installe-le en quatre étape
       nav: toolsetNav(),
       data: (c, url) => ({ '@context': 'https://schema.org', '@type': 'FAQPage', url, inLanguage: c.l, mainEntity: qa(c.l).map(([q, a]) => ({ '@type': 'Question', name: plain(q), acceptedAnswer: { '@type': 'Answer', text: plain(a) } })) }),
       hero: (c) => { const x = both[c.l]; return `<div class="hero tool"><div><h1>${c.inline(x.title)}</h1><p>${c.inline(x.intro)}</p></div><div class="swap"><div class="ask"><h3>${c.t('You type', 'Tu tapes')}</h3><pre>/toolset ${esc(x.question)}</pre></div><div><h3>${c.t('You get', 'Tu obtiens')}</h3>${c.md(x.answer)}</div></div></div>`; },
-      after: (c) => `${c.strip('tape', { on: en.name })}<div class="wrap read">${c.t(`Tool ${i + 1} of 128, <code>${en.name}</code>, in`, `Outil ${i + 1} sur 128, <code>${en.name}</code>, dans`)} <a href="${c.url('toolset', family(c.l).id)}">${esc(family(c.l).title)}</a></div>`,
+      after: (c) => ruler(c, `${c.t(`Tool ${i + 1} of ${COUNT}, <code>${en.name}</code>, in`, `Outil ${i + 1} sur ${COUNT}, <code>${en.name}</code>, dans`)} <a href="${c.url('toolset', family(c.l).id)}">${esc(family(c.l).title)}</a>`, en.name),
+      end: (c) => allTools(c, FAMILIES[c.l], en.name),
       main: (c) => both[c.l].parts.map((p) => {
         const faq = /^(Frequently asked|Questions fréquentes)/.test(p.title);
         const body = faq ? `<dl>${qa(c.l).map(([q, a]) => `<dt>${c.inline(q)}</dt><dd>${c.md(a)}</dd>`).join('')}</dl>` : c.md(p.body);
@@ -240,7 +251,7 @@ ${split('', c.t('The words', 'Les mots'), '', facts([
 ${split('files', c.t('Files', 'Fichiers'), c.t('SVG stays sharp at any size. PNG is for places that refuse SVG, such as a GitHub avatar.', 'Le SVG reste net à toutes les tailles. Le PNG sert là où le SVG est refusé, comme pour un avatar GitHub.'), facts([
       [c.t('Everything', 'Tout'), file(c, 'jaycreation-logo.zip', c.t('All versions, in one ZIP file', 'Toutes les versions, dans un fichier ZIP'))],
       ['Avatar', [['noir', c.t('black', 'noir')], ['bleu', c.t('blue', 'bleu')], ['blanc', c.t('white', 'blanc')]].map(([f, n]) => file(c, `avatar-${f}-1024.png`, `PNG 1024 × 1024, ${n}`)).join('<br>')],
-      [c.t('Sharing picture', 'Image de partage'), file(c, 'image-partage-1280x640.png', 'PNG 1280 × 640')],
+      [c.t('Sharing picture', 'Image de partage'), file(c, `image-partage-1280x640.png`, `PNG 1280 × 640`)],
       [c.t('Website icon', 'Icône de site'), `${file(c, 'favicon.svg', 'SVG')}<br>${file(c, 'favicon-180.png', 'PNG 180 × 180')}<br>${file(c, 'favicon-32.png', 'PNG 32 × 32')}`],
       [c.t('Feather alone', 'Plume seule'), [['clair', c.t('for a light background', 'pour fond clair')], ['sombre', c.t('for a dark background', 'pour fond sombre')], ['blanc', c.t('all white', 'toute blanche')], ['noir', c.t('all black', 'toute noire')]].map(([f, n]) => file(c, `signe-${f}.svg`, `SVG, ${n}`)).join('<br>')]]))}`,
   });

@@ -8,13 +8,13 @@ import { makePages } from './content.mjs';
 
 /** The address the site will have once online. Change it here if you host it elsewhere. */
 export const SITE = process.env.SITE ?? 'https://jeremygachet.github.io';
-/** The ai-toolset project, which holds the texts of the 128 tools. */
+/** The ai-toolset project, which holds the texts of the tools. */
 const TOOLSET = process.env.TOOLSET ?? path.resolve(import.meta.dirname, '../Jellykit');
 const ROOT = import.meta.dirname, OUT = path.join(ROOT, 'docs');
 const LANGS = ['en', 'fr'];
 const read = (f) => fs.readFileSync(f, 'utf8').replaceAll('\r\n', '\n');
 
-// --- The 128 tools, read from their documentation -----------------------------
+// --- The tools, read from their documentation -----------------------------
 const GUIDE = { en: read(`${TOOLSET}/docs/toolset.md`), fr: read(`${TOOLSET}/docs/fr/toolset.md`) };
 const FOLDER = { en: 'docs/tools', fr: 'docs/fr/outils' };
 
@@ -43,10 +43,11 @@ const families = (l) => {
 };
 const FAMILIES = { en: families('en'), fr: families('fr') };
 const TOOLS = { en: FAMILIES.en.flatMap((f) => f.tools), fr: FAMILIES.fr.flatMap((f) => f.tools) };
-if (TOOLS.en.length !== 128 || TOOLS.en.some((t, i) => t.name !== TOOLS.fr[i].name)) throw new Error('The two lists of tools do not match');
+const COUNT = TOOLS.en.length;
+if (TOOLS.fr.length !== COUNT || TOOLS.en.some((t, i) => t.name !== TOOLS.fr[i].name)) throw new Error('The two lists of tools do not match');
 
 // --- Pages ---------------------------------------------------------------------
-const pages = makePages({ FAMILIES, TOOLS, GUIDE });
+const pages = makePages({ FAMILIES, TOOLS, GUIDE, COUNT });
 const byKey = new Map(pages.map((p) => [p.key, p]));
 const dir = (p, l) => (l === 'fr' ? 'fr/' : '') + p.slug[l];
 
@@ -72,7 +73,7 @@ function context(p, l) {
     if (!fs.existsSync(path.join(TOOLSET, local))) throw new Error(`Unknown link ${href} in ${p.key}`);
     return `https://github.com/jeremygachet/ai-toolset/blob/main/${local}`;
   };
-  return { l, t: (en, fr) => (l === 'en' ? en : fr), url, asset: (f) => rel(`assets/${f}`), md: (s) => markdown(s, link), inline: (s) => inline(s, link), strip: (n, o) => STRIPS[n](TOOLS[l], o) };
+  return { l, t: (en, fr) => (l === 'en' ? en : fr), url, asset: (f) => rel(`assets/${f}`), md: (s) => markdown(s, link), inline: (s) => inline(s, link), strip: (n, o) => STRIPS[n](TOOLS[l], { href: (name) => url(`tool:${name}`), ...o }) };
 }
 
 const symbols = read(path.join(ROOT, 'logo-symbols.svg')).trim();
@@ -86,7 +87,13 @@ function shell(p, l) {
     ? `<a class="name" href="${url('home')}"><svg class="jay" role="img" aria-label="jaycreation"><use href="#jay-logo"/></svg></a>`
     : `<a class="name" href="${url(p.parent ?? p.key)}">${p.icon ? `<img src="${asset(p.icon)}" width="32" height="32" alt="">` : ''}${esc(p.name)}</a>`;
   const data = p.data?.(c, abs(l));
-  const foot = [['toolset', 'Toolset', t('128 tools for Claude Code', '128 outils pour Claude Code')], ['kernelpulse', 'KernelPulse', t('Process monitor', 'Moniteur de processus')], ['ocria', 'OCRia-nano Desktop', t('PDF to Markdown', 'Du PDF au Markdown')], ['scoreboard', 'Krakathon scoreboard', t('Scores for a coding contest', 'Scores d’un concours de code')]];
+  // One list of the sites, for the metabar menu and the footer: key, menu name, footer name, footer line
+  const sites = [['toolset', 'Toolset', 'Toolset', t(`${COUNT} tools for Claude Code`, `${COUNT} outils pour Claude Code`)], ['kernelpulse', 'KernelPulse', 'KernelPulse', t('Process monitor', 'Moniteur de processus')], ['ocria', 'OCRia-nano', 'OCRia-nano Desktop', t('PDF to Markdown', 'Du PDF au Markdown')], ['scoreboard', 'Scoreboard', 'Krakathon scoreboard', t('Scores for a coding contest', 'Scores d’un concours de code')]];
+  // The bar shared by every page. A tool page counts as Toolset. The menu is open in the HTML: kit.js closes it on a phone, so it works without JavaScript
+  const here = p.parent ?? p.key, item = (k, text) => `<li><a href="${url(k)}"${here === k ? ' aria-current="page"' : ''}>${text}</a></li>`;
+  const metabar = `<nav class="metabar" aria-label="jaycreation"><div class="wrap"><a class="logo" href="${url('home')}">${mark}<span>jaycreation</span></a>
+<details class="menu" open><summary>Menu</summary><ul>${item('home', t('Home', 'Accueil'))}${sites.map(([k, n]) => item(k, n)).join('')}${item('brand', t('Brand', 'Marque'))}</ul></details>
+<a class="contact" href="https://www.linkedin.com/in/jeremy-gachet/" target="_blank" rel="me noopener">Contact<span aria-hidden="true"> ↗</span><span class="sr"> (${t('LinkedIn, opens in a new tab', 'LinkedIn, s’ouvre dans un nouvel onglet')})</span></a></div></nav>`;
   return `<!DOCTYPE html>
 <html lang="${l}">
 <head>
@@ -114,6 +121,7 @@ ${data ? `<script type="application/ld+json">${JSON.stringify(data).replaceAll('
 <body data-p="${p.paint}">
 ${symbols}
 <a class="skip" href="#main">${t('Skip to content', 'Aller au contenu')}</a>
+${metabar}
 <header class="paint"><div class="wrap">
 <nav class="nav" aria-label="${esc(p.name)}">${name}${nav}<a href="${url(p.key, '', other)}" lang="${other}" hreflang="${other}">${other === 'fr' ? 'Français' : 'English'}</a></nav>
 ${p.hero(c)}
@@ -121,8 +129,9 @@ ${p.hero(c)}
 <main id="main"${p.wide ? '' : ' class="wrap"'}>
 ${p.main(c)}
 </main>
+${p.end?.(c) ?? ''}
 <footer><div class="wrap"><h2 class="by">${mark}<span>${t('Projects by', 'Les projets de')} <a href="${url('home')}">jaycreation</a></span></h2>
-<div class="more">${foot.map(([k, n, d]) => `<p><a href="${url(k)}">${n}</a><br>${d}</p>`).join('')}</div>
+<div class="more">${sites.map(([k, , n, d]) => `<p><a href="${url(k)}">${n}</a><br>${d}</p>`).join('')}</div>
 <p class="legal"><a href="${url('brand')}">${t('Brand and logo', 'Marque et logo')}</a></p></div></footer>
 <script src="${asset('kit.js')}" defer></script>
 </body>

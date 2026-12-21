@@ -4,9 +4,11 @@ import { esc } from './markdown.mjs';
 const long = (height, body) => `<svg viewBox="0 0 5600 ${height}" aria-hidden="true">${body}</svg>`;
 
 /** Toolset: a tape measure with one mark for each tool. */
-const tape = (tools, { on, link } = {}) => `<div class="strip tape" aria-hidden="true"${link ? ' data-read' : ''}>${tools.map((t, i) => {
+const tape = (tools, { on, link, href } = {}) => `<div class="strip tape" aria-hidden="true"${link ? ' data-read' : ''}>${tools.map((t, i) => {
   const n = i + 1, size = n % 10 ? (n % 5 ? '' : 'five') : 'ten', cls = [size, t.name === on ? 'on' : ''].filter(Boolean).join(' ');
-  return `<i${cls ? ` class="${cls}"` : ''}${link ? ` title="${esc(`${n}. ${t.name}`)}"` : ''}>${n % 10 ? '' : `<b>${n}</b>`}</i>`;
+  const num = n % 10 ? '' : `<b>${n}</b>`, c = cls ? ` class="${cls}"` : '';
+  // With a link, each mark opens its tool; the home page band stays link-free because it sits inside a link.
+  return link ? `<a${c} href="${href(t.name)}" tabindex="-1" data-n="${n}" data-name="${esc(t.name)}" data-does="${esc(t.does)}">${num}</a>` : `<i${c}>${num}</i>`;
 }).join('')}</div>`;
 
 /** KernelPulse: a pulse. */

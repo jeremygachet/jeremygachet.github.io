@@ -6,7 +6,7 @@ const OUT = path.join(import.meta.dirname, 'docs');
 const files = fs.readdirSync(OUT, { recursive: true }).filter((f) => f.endsWith('index.html')).map((f) => f.replaceAll('\\', '/'));
 const html = new Map(files.map((f) => [f, fs.readFileSync(path.join(OUT, f), 'utf8')]));
 const ids = new Map([...html].map(([f, s]) => [f, [...s.matchAll(/ id="([^"]+)"/g)].map((m) => m[1])]));
-const bad = [], web = new Set(), titles = new Map(), descs = new Map();
+const counts = {}, bad = [], web = new Set(), titles = new Map(), descs = new Map();
 const text = (s) => s.replaceAll('&amp;', '&').replaceAll('&quot;', '"').replaceAll('&lt;', '<').replaceAll('&gt;', '>');
 
 for (const [f, s] of html) {
@@ -28,6 +28,38 @@ for (const [f, s] of html) {
     if (p && (p.endsWith('/') || to === '.')) to = path.posix.join(to, 'index.html');
     if (!fs.existsSync(path.join(OUT, to))) say(`missing ${u}`);
     else if (hash && !ids.get(to)?.includes(hash)) say(`missing anchor ${u}`);
+  }
+  // The ruler and the list of all tools: same count everywhere, every link goes to a tool page
+  const tape = s.match(/<div class="strip tape"[^>]*>(.*?)<\/div>/s)?.[1], isTool = /^(fr\/)?toolset\/(?:tools|outils)\/[^/]+\/index\.html$/.test(f);
+  const toolTarget = (u) => /^(fr\/)?toolset\/(?:tools|outils)\/[^/]+\/index\.html$/.test(path.posix.join(path.posix.dirname(f), text(u).split('#')[0]).replace(/\/?$/, '/index.html').replace('/index.html/index.html', '/index.html'));
+  if (isTool || f === `${lang === 'fr' ? 'fr/' : ''}toolset/index.html`) {
+    const marks = [...(tape ?? '').matchAll(/<a [^>]*>/g)].map((m) => m[0]), count = counts[lang] ??= marks.length;
+    if (!tape) say('no ruler');
+    else if (marks.length !== count || !marks.length) say(`ruler has ${marks.length} links, expected ${count}`);
+    else if (marks.some((m) => !toolTarget(m.match(/href="([^"]*)"/)?.[1] ?? ''))) say('ruler link not to a tool page');
+    if (isTool) {
+      const on = marks.filter((m) => /class="[^"]*\bon\b/.test(m));
+      if (on.length !== 1) say(`ruler has ${on.length} current marks`);
+      else if (on[0].match(/href="([^"]*)"/)?.[1] !== './') say('current mark is not the page itself');
+      const lists = s.match(/<details class="all-tools[ "]/g) ?? [], list = s.match(/<details class="all-tools.*?<\/details>/s)?.[0] ?? '';
+      const n = (list.match(/<li[ >]/g) ?? []).length, cur = (list.match(/aria-current="page"/g) ?? []).length;
+      if (lists.length !== 1) say(`needs one list of all tools, has ${lists.length}`);
+      else if (n !== count || (list.match(/<a /g) ?? []).length !== count) say(`list of all tools has ${n} tools, expected ${count}`);
+      else if (cur !== 1) say(`list of all tools has ${cur} current tools`);
+    }
+  } else if (tape && /<a[ >]/.test(tape)) say('link inside a ruler of the home page');
+  // The Toolset page: one filter button per family, plus "All"
+  if (f === `${lang === 'fr' ? 'fr/' : ''}toolset/index.html`) {
+    const famIds = [...s.matchAll(/<div class="fam" id="([^"]+)"/g)].map((m) => m[1]), btnIds = [...s.matchAll(/<button type="button" data-fam="([^"]*)" aria-pressed=/g)].map((m) => m[1]);
+    if (btnIds[0] !== '' || btnIds.slice(1).join() !== famIds.join() || !famIds.length) say('filter buttons do not match the family blocks');
+  }
+  // The metabar: one on every page, with the LinkedIn link and a link to the home page
+  const bars = s.match(/<nav class="metabar"[^>]*>.*?<\/nav>/gs) ?? [];
+  if (bars.length !== 1) say(`needs one metabar, has ${bars.length}`);
+  else {
+    if (!/href="https:\/\/www\.linkedin\.com\/in\/jeremy-gachet\/"[^>]*rel="me noopener"/.test(bars[0])) say('metabar has no LinkedIn link');
+    const home = bars[0].match(/class="logo" href="([^"]*)"/)?.[1] ?? '', homeFile = path.posix.join(path.posix.normalize(path.posix.join(path.posix.dirname(f), home)), 'index.html');
+    if (homeFile !== `${lang === 'fr' ? 'fr/' : ''}index.html`) say('metabar has no link to the home page');
   }
   const other = s.match(/hreflang="(?:en|fr)">(?:English|Français)<\/a><\/nav>/); if (!other) say('no language link');
 }
