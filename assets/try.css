@@ -1,0 +1,104 @@
+/* "Try it here": the module of a tool page. It uses the variables of kit.css, light and dark. */
+.try{display:grid;gap:18px;align-content:start;max-width:760px}
+.prose>div.try>*+*{margin-top:0}
+.try-start{display:grid;gap:12px;justify-items:start}
+.try-note,.try-hint{color:var(--soft);font-size:15.5px}
+.try-problem{background:var(--sheet);border-left:6px solid var(--ink);padding:12px 16px;border-radius:4px}
+
+/* Buttons: the same two looks as the rest of the site, at least 44px high */
+.try-btn{font:inherit;font-size:16px;font-weight:650;min-height:44px;min-width:44px;padding:0 20px;border-radius:4px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
+.try-btn:hover:not(:disabled){text-decoration:underline;text-underline-offset:4px}
+.try-btn:disabled{opacity:.5;cursor:default}
+.try-primary{background:var(--ink);color:var(--bg)}
+
+/* The form */
+.try-form{display:grid;gap:20px}
+.try-form[hidden]{display:none}
+.try-field{display:grid;gap:6px;border:0;padding:0;margin:0}
+.try-field>label,.try-field>legend{font-weight:650;padding:0}
+.try-desc{font-size:15px;color:var(--soft);max-width:66ch}
+.try-desc code,.try-field label code,.try-field legend code{font-size:.95em}
+.try-field input:not([type=checkbox]):not([type=radio]),.try-field select,.try-field textarea{display:block;width:100%;min-height:44px;padding:9px 12px;font:inherit;font-size:16px;color:inherit;background:var(--bg);border:2px solid var(--ink);border-radius:4px}
+.try-field textarea{resize:vertical;line-height:1.45}
+.try-field input[type=file]{padding:6px 8px}
+.try-field input[type=file]::file-selector-button{font:inherit;font-weight:600;min-height:44px;margin-right:12px;padding:0 16px;border:2px solid var(--ink);border-radius:4px;background:var(--sheet);color:var(--ink);cursor:pointer}
+.try-code,.try-field textarea{font-family:ui-monospace,'Cascadia Mono',Consolas,monospace;font-size:15px}
+.try-field input[aria-invalid=true],.try-field textarea[aria-invalid=true],.try-field select[aria-invalid=true]{border-color:var(--ink);border-style:dashed;outline:3px solid var(--ink);outline-offset:1px}
+.try-error{font-weight:650}
+.try-error::before{content:"\26A0\FE0E  "}
+.try-errors{font-weight:650;background:var(--sheet);padding:12px 16px;border-radius:4px}
+.try-errors::before{content:"\26A0\FE0E  "}
+
+/* The choice between text and file, and the checkboxes */
+.try-source{border:2px solid var(--line);border-radius:6px;padding:14px 16px 16px;gap:14px}
+.try-source>legend{padding:0 6px}
+.try-checks{display:flex;flex-wrap:wrap;gap:4px 18px}
+.try-check{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding-block:4px;font-weight:550;cursor:pointer}
+.try-check input{flex:none;width:22px;height:22px;margin:0;accent-color:var(--ink);cursor:pointer}
+
+/* Options */
+.try-more{border-top:2px solid var(--ink);padding-top:4px}
+.try-more>summary,.try-request>summary{display:flex;align-items:center;min-height:48px;cursor:pointer;font-weight:700;list-style:none}
+.try-more>summary::-webkit-details-marker,.try-request>summary::-webkit-details-marker{display:none}
+.try-more>summary::after,.try-request>summary::after{content:"+";margin-left:auto;font-size:26px;line-height:1;font-weight:400}
+.try-more[open]>summary::after,.try-request[open]>summary::after{content:"\2212"}
+.try-fields{display:grid;gap:20px;padding-top:12px}
+
+.try-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px}
+.try-keys{color:var(--soft);font-size:14px;margin-left:6px}
+
+/* Status and result */
+.try-status{min-height:1.55em;font-weight:600}
+.try-status:empty{display:none}
+.try-result{border-left:6px solid var(--paint);padding:4px 0 4px 18px;display:grid;gap:22px}
+.try-result[hidden]{display:none}
+.try-result:focus-visible{outline-offset:6px}
+.try-part{display:grid;gap:10px}
+.try-part h3{font-size:17px}
+.try-big{font-size:clamp(30px,6vw,44px);font-weight:800;font-stretch:112%;letter-spacing:-.02em;line-height:1.1;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.try-text{white-space:pre-wrap;overflow-wrap:anywhere}
+.try-nil{color:var(--soft)}
+.try-bad{display:grid;gap:8px}
+.try-code-line{color:var(--soft);font-size:14px}
+.try-scroll{max-height:22rem;overflow:auto;max-width:100%;border:1px solid var(--line);border-radius:4px;padding:10px 12px}
+.try-scroll pre{margin:0}
+.try-scroll table{margin:0}
+.try .code{margin:0}
+.try pre{max-width:100%}
+
+/* Lists, definition lists and tables inside a result */
+.try-result ul{padding-left:20px;max-width:none}
+.try-result li+li{margin-top:4px}
+.try-dl{display:grid;grid-template-columns:minmax(0,max-content) minmax(0,1fr);gap:6px 18px;margin:0}
+.try-dl dt{margin:0;font-weight:400;color:var(--soft)}
+.try-dl dd{margin:0;overflow-wrap:anywhere}
+.try-dl dd>*+*{margin-top:6px}
+.try-dl .try-dl{padding-left:12px;border-left:2px solid var(--line)}
+.try .try-result table{display:table;width:max-content;min-width:100%;margin:0;font-size:15px}
+.try-result th,.try-result td{padding:7px 14px 7px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.try-result thead th{white-space:nowrap;overflow-wrap:normal;position:sticky;top:0;background:var(--bg)}
+.try-more-rows{color:var(--soft);font-size:15px}
+
+/* Files made */
+.try-files{list-style:none;padding:0;display:grid;gap:14px}
+.try-result .try-files{padding-left:0}
+.try-file{display:grid;gap:8px;justify-items:start}
+.try-file p{margin:0}
+.try-file a{font-weight:650;display:inline-block;padding-block:10px}
+.try-img{display:block;max-width:100%;max-height:320px;height:auto;background:#fff;border:1px solid var(--line);border-radius:4px;padding:8px}
+
+/* The request for Claude */
+.try-request{border-top:2px solid var(--ink)}
+.try-request[hidden]{display:none}
+.try-req{display:grid;gap:12px;padding-top:6px;justify-items:start}
+.try-req pre{width:100%;overflow:auto}
+
+@media(max-width:560px){
+ .try-btn{flex:1 1 auto}
+ .try-keys{display:none}
+ .try-dl{grid-template-columns:minmax(0,1fr);gap:2px}
+ .try-dl dd{margin-bottom:10px}
+ .try-source{padding:12px}
+ .try-result{padding-left:12px}
+}
+@media(prefers-reduced-motion:reduce){.try *{transition:none!important;scroll-behavior:auto!important}}

@@ -73,7 +73,7 @@ function context(p, l) {
     if (!fs.existsSync(path.join(TOOLSET, local))) throw new Error(`Unknown link ${href} in ${p.key}`);
     return `https://github.com/jeremygachet/ai-toolset/blob/main/${local}`;
   };
-  return { l, t: (en, fr) => (l === 'en' ? en : fr), url, asset: (f) => rel(`assets/${f}`), md: (s) => markdown(s, link), inline: (s) => inline(s, link), strip: (n, o) => STRIPS[n](TOOLS[l], { href: (name) => url(`tool:${name}`), ...o }) };
+  return { l, t: (en, fr) => (l === 'en' ? en : fr), url, asset: (f) => rel(`assets/${f}`), app: rel('toolset/app/'), md: (s) => markdown(s, link), inline: (s) => inline(s, link), strip: (n, o) => STRIPS[n](TOOLS[l], { href: (name) => url(`tool:${name}`), ...o }) };
 }
 
 const symbols = read(path.join(ROOT, 'logo-symbols.svg')).trim();
@@ -117,7 +117,7 @@ function shell(p, l) {
 <link rel="apple-touch-icon" href="${asset('brand/favicon-180.png')}">
 <link rel="preload" href="${asset('archivo-latin.woff2')}" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${asset('kit.css')}">
-${data ? `<script type="application/ld+json">${JSON.stringify(data).replaceAll('<', '\\u003c')}</script>\n` : ''}</head>
+${p.tool ? `<link rel="stylesheet" href="${asset('try.css')}">\n` : ''}${data ? `<script type="application/ld+json">${JSON.stringify(data).replaceAll('<', '\\u003c')}</script>\n` : ''}</head>
 <body data-p="${p.paint}">
 ${symbols}
 <a class="skip" href="#main">${t('Skip to content', 'Aller au contenu')}</a>
@@ -134,18 +134,28 @@ ${p.end?.(c) ?? ''}
 <div class="more">${sites.map(([k, , n, d]) => `<p><a href="${url(k)}">${n}</a><br>${d}</p>`).join('')}</div>
 <p class="legal"><a href="${url('brand')}">${t('Brand and logo', 'Marque et logo')}</a></p></div></footer>
 <script src="${asset('kit.js')}" defer></script>
-</body>
+${p.tool ? `<script type="module" src="${asset('try.js')}"></script>\n` : ''}</body>
 </html>
 `;
 }
 
 // --- Writing --------------------------------------------------------------------
-// The build only writes. It deletes nothing, and names the files that are no longer part of the site.
+// The build deletes only the program of the Try it module (docs/toolset/app/), which it copies again each time. It names the other files that are no longer part of the site.
 const written = new Set();
 const write = (f, s) => { const to = path.join(OUT, f); fs.mkdirSync(path.dirname(to), { recursive: true }); fs.writeFileSync(to, s); written.add(path.normalize(f)); };
 for (const f of fs.readdirSync(path.join(ROOT, 'assets'), { recursive: true, withFileTypes: true })) {
   if (!f.isFile()) continue;
   const from = path.join(f.parentPath, f.name); write(path.relative(ROOT, from), fs.readFileSync(from));
+}
+// The program of the Try it module, from the browser version of ai-toolset. Its files have hashes in their names, so the old copy goes first.
+const BROWSER = path.join(TOOLSET, 'dist/browser');
+if (!fs.existsSync(BROWSER)) throw new Error(`${BROWSER} is missing: run "npm run build:browser" in ai-toolset first`);
+fs.rmSync(path.join(OUT, 'toolset/app'), { recursive: true, force: true });
+for (const f of fs.readdirSync(BROWSER, { recursive: true, withFileTypes: true })) {
+  if (!f.isFile()) continue;
+  const from = path.join(f.parentPath, f.name), name = path.relative(BROWSER, from).replaceAll('\\', '/');
+  if (name === 'index.html' || name === 'engine.mjs') continue; // A test page, and a file that no other file imports
+  write(`toolset/app/${name}`, fs.readFileSync(from));
 }
 for (const p of pages) for (const l of LANGS) write(`${dir(p, l)}index.html`, shell(p, l));
 

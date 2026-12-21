@@ -1,0 +1,1 @@
+import{e as t}from"./chunk-SIBWO5E6.mjs";t();var r=new URL("./pdfjs/",import.meta.url).href,o=()=>({resolve:e=>e.replace(/^pdfjs-dist\//,r)}),s=e=>new URL(e),n=e=>String(e),p={createRequire:o,fileURLToPath:n,pathToFileURL:s};export{o as a,s as b,n as c,p as d};

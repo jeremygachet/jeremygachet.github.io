@@ -1,0 +1,1 @@
+import{a,b,c,d,e,f,g,h,i,j}from"./chunk-UAFZUNTQ.mjs";import"./chunk-SIBWO5E6.mjs";export{i as MEASURES,b as bitLength,e as checkRange,c as decimalToFraction,g as fractionToDecimalString,f as fractionToNumber,a as gcdBigInt,d as numberToFraction,j as scaleDecimal,h as simplifyFraction};

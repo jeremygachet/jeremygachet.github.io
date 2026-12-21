@@ -15,7 +15,9 @@ English at the root, French in `fr/`. The site is plain HTML in `docs/`, made by
 | `assets/kit.css` | The design. A project sets its colour in the first lines |
 | `strips.mjs` | The drawn strip of each project |
 | `assets/brand/` | The official logo and its versions |
-| `build.mjs` | Page frame, language links, sitemap, `llms.txt` |
+| `build.mjs` | Page frame, language links, sitemap, `llms.txt`, copy of the Try it program |
+
+The "Try it" module on each tool page (`assets/try.js` and `assets/try.css`) runs the tool in the visitor's browser, with the program copied by `build.mjs` from the browser version of [ai-toolset](https://github.com/jeremygachet/ai-toolset) into `docs/toolset/app/`. Run `npm run build:browser` in ai-toolset before `node build.mjs`, because the build fails without `dist/browser`.
 
 The pages of the tools come from the documentation of [ai-toolset](https://github.com/jeremygachet/ai-toolset), read from `../Jellykit`. Set `TOOLSET` if it is elsewhere, and build again after a change there.
 

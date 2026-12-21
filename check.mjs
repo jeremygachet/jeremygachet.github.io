@@ -7,6 +7,9 @@ const files = fs.readdirSync(OUT, { recursive: true }).filter((f) => f.endsWith(
 const html = new Map(files.map((f) => [f, fs.readFileSync(path.join(OUT, f), 'utf8')]));
 const ids = new Map([...html].map(([f, s]) => [f, [...s.matchAll(/ id="([^"]+)"/g)].map((m) => m[1])]));
 const counts = {}, bad = [], web = new Set(), titles = new Map(), descs = new Map();
+const APP = 'toolset/app', catalogFile = path.join(OUT, APP, 'catalog.json');
+const catalog = fs.existsSync(catalogFile) ? JSON.parse(fs.readFileSync(catalogFile, 'utf8')) : { operations: {} };
+const toolPages = (l) => files.filter((f) => /^(fr\/)?toolset\/(?:tools|outils)\/[^/]+\/index\.html$/.test(f) && (f.startsWith('fr/') ? 'fr' : 'en') === l);
 const text = (s) => s.replaceAll('&amp;', '&').replaceAll('&quot;', '"').replaceAll('&lt;', '<').replaceAll('&gt;', '>');
 
 for (const [f, s] of html) {
@@ -48,6 +51,15 @@ for (const [f, s] of html) {
       else if (cur !== 1) say(`list of all tools has ${cur} current tools`);
     }
   } else if (tape && /<a[ >]/.test(tape)) say('link inside a ruler of the home page');
+  // The Try it module: one section on every tool page, none elsewhere. Its tool is in the catalogue, and its app folder is docs/toolset/app/
+  const tries = s.match(/<section [^>]*id="try"[^>]*>/g) ?? [];
+  if (isTool) {
+    const tool = tries[0]?.match(/data-tool="([^"]*)"/)?.[1] ?? '', app = tries[0]?.match(/data-app="([^"]*)"/)?.[1] ?? '';
+    if (tries.length !== 1) say(`needs one section#try, has ${tries.length}`);
+    else if (!tool) say('section#try has no tool');
+    else if (!catalog.operations[tool]) say(`tool ${tool} is not in catalog.json`);
+    if (tries.length === 1 && path.posix.normalize(path.posix.join(path.posix.dirname(f), app)).replace(/\/$/, '') !== APP) say(`data-app ${app} does not resolve to ${APP}/`);
+  } else if (tries.length) say('section#try on a page that is not a tool page');
   // The Toolset page: one filter button per family, plus "All"
   if (f === `${lang === 'fr' ? 'fr/' : ''}toolset/index.html`) {
     const famIds = [...s.matchAll(/<div class="fam" id="([^"]+)"/g)].map((m) => m[1]), btnIds = [...s.matchAll(/<button type="button" data-fam="([^"]*)" aria-pressed=/g)].map((m) => m[1]);
@@ -63,6 +75,9 @@ for (const [f, s] of html) {
   }
   const other = s.match(/hreflang="(?:en|fr)">(?:English|Français)<\/a><\/nav>/); if (!other) say('no language link');
 }
+// The Try it program, and the catalogue: one operation for each tool page, in each language
+for (const f of ['catalog.json', 'toolset.mjs', 'worker.mjs']) if (!fs.existsSync(path.join(OUT, APP, f))) bad.push(`missing ${APP}/${f}`);
+for (const l of ['en', 'fr']) if (toolPages(l).length !== Object.keys(catalog.operations).length) bad.push(`catalog.json has ${Object.keys(catalog.operations).length} operations, ${l} has ${toolPages(l).length} tool pages`);
 if (process.argv.includes('--web')) {
   const list = [...web];
   await Promise.all(Array.from({ length: 6 }, async () => {
