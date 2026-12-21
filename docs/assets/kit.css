@@ -97,6 +97,9 @@ section:last-of-type{padding-bottom:clamp(52px,7vw,96px)}
 .lead{margin-top:12px;color:var(--soft)}
 .split{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:24px clamp(28px,5vw,72px)}
 .split .three{margin-top:0}
+.tour{display:grid;gap:clamp(40px,6vw,72px);margin-top:26px}
+.tour>div{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:20px clamp(28px,5vw,72px);align-items:start}
+.tour h3{border-top:6px solid var(--paint);padding-top:14px;margin-bottom:6px;font-size:20px}
 
 .find{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:end;margin-top:24px}
 .find label{font-weight:600;flex:1 1 320px}
@@ -195,7 +198,7 @@ footer .legal{margin-top:30px}
 
 @media(max-width:860px){
  .hero,.hero.emblem,.split,.fam,.band .wrap{grid-template-columns:minmax(0,1fr)}
- .three,.vers,.vers.bad,.projects,.faces{grid-template-columns:minmax(0,1fr)}
+ .three,.vers,.vers.bad,.projects,.faces,.tour>div{grid-template-columns:minmax(0,1fr)}
  .emblem img{height:300px}
  footer .more{grid-template-columns:repeat(2,minmax(0,1fr))}
  .tape{height:66px}.tape i::before{width:1px;height:16px}.tape i.five::before{height:24px}.tape i.ten::before{height:34px}.tape b{top:40px;font-size:15px}
