@@ -34,7 +34,14 @@
 </div></header>
 <main id="main" class="wrap">
 <section class="split prose" id="at-a-glance"><h2>At a glance</h2><div><table class="stack c2"><thead><tr><th>Question</th><th>Answer</th></tr></thead><tbody><tr><th scope="row">What is it?</th><td data-th="Answer">A skill for Claude Code, with its local program</td></tr><tr><th scope="row">How do I start it?</th><td data-th="Answer"><code>/toolset</code> followed by a request, or by the name of a tool</td></tr><tr><th scope="row">How many tools?</th><td data-th="Answer">129, in 16 families</td></tr><tr><th scope="row">What do I need?</th><td data-th="Answer">Claude Code and Node.js 24 or later</td></tr><tr><th scope="row">Does it start on its own?</th><td data-th="Answer">No, only when you type <code>/toolset</code></td></tr><tr><th scope="row">Where are the calculations done?</th><td data-th="Answer">On your computer</td></tr></tbody></table></div></section>
-<section class="split prose" id="install-toolset"><h2>Install Toolset</h2><div><p>You need <a href="https://code.claude.com/docs">Claude Code</a> and <a href="https://nodejs.org">Node.js</a> 24 or later. <code>node --version</code> shows the installed version.</p>
+<section class="split prose" id="install-toolset"><h2>Install Toolset</h2><div><h3 id="from-the-marketplace">From the marketplace</h3>
+<p>You need <a href="https://code.claude.com/docs">Claude Code</a> and <a href="https://nodejs.org">Node.js</a> 24 or later. In Claude Code:</p>
+<div class="cmd"><code>/plugin install toolset --marketplace jeremygachet/ai-toolset</code><button type="button" data-copy></button></div>
+<p>Before version 2.1.275 of Claude Code, use two commands:</p>
+<div class="cmd"><code>/plugin marketplace add jeremygachet/ai-toolset</code><button type="button" data-copy></button></div><div class="cmd"><code>/plugin install toolset@jaycreation</code><button type="button" data-copy></button></div>
+<p>To update, run <code>claude plugin update toolset@jaycreation</code>. To uninstall, run <code>claude plugin uninstall toolset@jaycreation</code>. Keep only one of the two installs: a plugin and a personal skill would both answer to <code>/toolset</code>.</p>
+<h3 id="from-the-sources">From the sources</h3>
+<p>You need <a href="https://code.claude.com/docs">Claude Code</a> and <a href="https://nodejs.org">Node.js</a> 24 or later. <code>node --version</code> shows the installed version.</p>
 <ol class="steps"><li><div><p>Get the project and open a terminal in its folder:</p>
 <div class="cmd"><code>git clone https://github.com/jeremygachet/ai-toolset.git</code><button type="button" data-copy></button></div><div class="cmd"><code>cd ai-toolset</code><button type="button" data-copy></button></div></div></li><li><div><p>Install what the build needs:</p>
 <div class="cmd"><code>npm ci --ignore-scripts</code><button type="button" data-copy></button></div></div></li><li><div><p>Build Toolset in your personal skills folder:</p>
