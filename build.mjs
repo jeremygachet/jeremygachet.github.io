@@ -30,7 +30,7 @@ function readTool(l, file) {
   const parts = sections(body);
   if (parts.length < 6) throw new Error(`${file}: ${parts.length} sections`);
   const example = parts.find((p) => p.body.includes('```json'));
-  const question = example.body.match(/^(?:You ask|Tu demandes)\s*: ?(.+)$/m)[1].replace(/^[“"«]\s*|\s*[”"»]$/g, '');
+  const question = example.body.match(/^(?:You ask|Vous demandez|Tu demandes)\s*: ?(.+)$/m)[1].replace(/^[“"«]\s*|\s*[”"»]$/g, '');
   return { file, page: file.replace(/\.md$/, ''), title: body.match(/^# (.+)$/m)[1], desc: meta.description, intro: intro[0], parts, example, question, answer: example.body.split('```').at(-1).trim() };
 }
 
