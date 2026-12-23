@@ -57,6 +57,7 @@ code{overflow-wrap:anywhere}
 .btn:hover{text-decoration:underline}
 .shot{display:block;width:100%;height:auto;border-radius:6px;border:2px solid var(--on)}
 figcaption{font-size:14px;margin-top:8px}
+video{display:block;width:100%;height:auto;border-radius:6px}
 
 /* The exchange: what you give, then what you get */
 .swap{background:#fff;color:#000;border-radius:6px;overflow:hidden}

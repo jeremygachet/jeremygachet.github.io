@@ -22,7 +22,7 @@ for (const [f, s] of html) {
   if (titles.has(title)) say(`same title as ${titles.get(title)}`); titles.set(title, f);
   if (descs.has(desc)) say(`same description as ${descs.get(desc)}`); descs.set(desc, f);
   if (desc.length > 170) say(`description of ${desc.length} characters`);
-  for (const m of s.matchAll(/(?:href|src|srcset)="([^"]+)"/g)) {
+  for (const m of s.matchAll(/(?:href|src|srcset|poster)="([^"]+)"/g)) {
     const u = text(m[1]);
     if (u.startsWith('#jay-')) continue;
     if (/^https?:/.test(u)) { if (!u.startsWith('https://jeremygachet.github.io')) web.add(u); continue; }
