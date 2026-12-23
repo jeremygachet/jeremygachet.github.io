@@ -11,6 +11,18 @@ const tape = (tools, { on, link, href } = {}) => `<div class="strip tape" aria-h
   return link ? `<a${c} href="${href(t.name)}" tabindex="-1" data-n="${n}" data-name="${esc(t.name)}" data-does="${esc(t.does)}">${num}</a>` : `<i${c}>${num}</i>`;
 }).join('')}</div>`;
 
+/** DeskScribe: a voice that becomes lines of text. */
+const talk = () => {
+  const bars = [16, 34, 58, 26, 70, 44, 20, 52, 76, 38, 62, 30, 18];
+  const widths = [[104, 66, 82], [72, 120, 56], [132, 48, 70]];
+  let voice = '', text = '';
+  for (let x = 0, n = 0; x < 5600; x += 560, n++) {
+    bars.forEach((h, i) => { voice += `<rect x="${x + 20 + i * 20}" y="${48 - h / 2}" width="9" height="${h}" rx="4.5"/>`; });
+    [23, 44, 65].forEach((y, row) => { let at = x + 300; for (const k of [0, 1]) { const w = widths[(n + row) % 3][(row + k) % 3]; text += `<rect x="${at}" y="${y}" width="${w}" height="9" rx="4.5"/>`; at += w + 18; } });
+  }
+  return `<div class="strip talk">${long(96, `<g fill="#8445a6">${voice}</g><g fill="#1d1a4b">${text}</g>`)}</div>`;
+};
+
 /** KernelPulse: a pulse. */
 const beat = () => {
   let d = 'M0 50'; for (let x = 60; x < 5600; x += 280) d += `H${x}l16-36 22 72 22-52 14 16`;
@@ -38,4 +50,4 @@ const feather = () => {
   return `<div class="strip feather">${long(96, `<rect width="5600" height="96" fill="#2f7de1"/><g fill="#0a0a0a">${s}</g>`)}</div>`;
 };
 
-export const STRIPS = { tape, beat, scan, race, feather };
+export const STRIPS = { tape, talk, beat, scan, race, feather };

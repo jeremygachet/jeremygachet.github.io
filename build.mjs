@@ -103,7 +103,7 @@ function shell(p, l) {
     : `<a class="name" href="${url(p.parent ?? p.key)}">${p.icon ? `<img src="${asset(p.icon)}" width="32" height="32" alt="">` : ''}${esc(p.name)}</a>`;
   const data = p.data?.(c, abs(l));
   // One list of the sites, for the metabar menu and the footer: key, menu name, footer name, footer line
-  const sites = [['toolset', 'Toolset', 'Toolset', t(`${COUNT} tools for Claude Code`, `${COUNT} outils pour Claude Code`)], ['kernelpulse', 'KernelPulse', 'KernelPulse', t('Process monitor', 'Moniteur de processus')], ['ocria', 'OCRia-nano', 'OCRia-nano Desktop', t('PDF to Markdown', 'Du PDF au Markdown')], ['scoreboard', 'Scoreboard', 'Krakathon scoreboard', t('Scores for a coding contest', 'Scores d’un concours de code')]];
+  const sites = [['deskscribe', 'DeskScribe', 'DeskScribe', t('Meeting transcripts', 'Transcription de réunions')], ['toolset', 'Toolset', 'Toolset', t(`${COUNT} tools for Claude Code`, `${COUNT} outils pour Claude Code`)], ['kernelpulse', 'KernelPulse', 'KernelPulse', t('Process monitor', 'Moniteur de processus')], ['ocria', 'OCRia-nano', 'OCRia-nano Desktop', t('PDF to Markdown', 'Du PDF au Markdown')], ['scoreboard', 'Scoreboard', 'Krakathon scoreboard', t('Scores for a coding contest', 'Scores d’un concours de code')]];
   // The bar shared by every page. A tool page counts as Toolset. The menu is open in the HTML: kit.js closes it on a phone, so it works without JavaScript
   const here = p.parent ?? p.key, item = (k, text) => `<li><a href="${url(k)}"${here === k ? ' aria-current="page"' : ''}>${text}</a></li>`;
   const metabar = `<nav class="metabar" aria-label="jaycreation"><div class="wrap"><a class="logo" href="${url('home')}">${mark}<span>jaycreation</span></a>

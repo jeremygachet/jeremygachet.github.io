@@ -2,7 +2,8 @@
 
 > Next-generation code for AI, by AI. Backed by more than 20 years of software development.
 
-- [jaycreation: next-generation code for AI, by AI](https://jeremygachet.github.io/): The projects of jaycreation: exact tools for Claude Code, a process monitor, a PDF to Markdown app and a contest scoreboard. More than 20 years of software development.
+- [jaycreation: next-generation code for AI, by AI](https://jeremygachet.github.io/): The projects of jaycreation: DeskScribe for meeting transcripts, exact tools for Claude Code, a process monitor, a PDF to Markdown app and a contest scoreboard.
+- [DeskScribe: meetings transcribed on your own computer](https://jeremygachet.github.io/deskscribe/): DeskScribe records meetings and dictated notes and writes the text on your computer, without a connection. Lifetime licence, and a company version with its own server.
 - [Toolset: 129 exact tools for Claude Code](https://jeremygachet.github.io/toolset/): 129 exact local tools for Claude Code: calculations, money, dates, units, text, CSV, JSON, SQL, PDF, QR codes and barcodes. Type /toolset and ask in your own words.
 - [Toolset guide: install it and use it in Claude Code](https://jeremygachet.github.io/toolset/guide/): Install, use and update Toolset in Claude Code, with examples for VAT, dates, CSV and PDF, the rules for your files, and answers to common questions.
 - [KernelPulse: a process monitor for Windows and Linux](https://jeremygachet.github.io/kernelpulse/): KernelPulse is a light process monitor for Windows and Linux, written in Rust. It names each program in plain language and keeps a local history.
