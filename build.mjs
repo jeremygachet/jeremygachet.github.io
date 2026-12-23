@@ -145,7 +145,7 @@ ${p.hero(c)}
 ${p.main(c)}
 </main>
 ${p.end?.(c) ?? ''}
-<footer><div class="wrap"><h2 class="by">${mark}<span>${t('Projects by', 'Les projets de')} <a href="${url('home')}">jaycreation</a></span></h2>
+${p.paint === 'toolset' ? `<aside class="inspired wrap"><p>✨ ${t('Inspired by <a href="https://jellykit.dev/">JellyKit</a>. Go and visit their website, it is worth the trip!', 'Inspiré par <a href="https://jellykit.dev/">JellyKit</a>. Allez visiter leur site, ça vaut le détour\u00a0!')}</p></aside>\n` : ''}<footer><div class="wrap"><h2 class="by">${mark}<span>${t('Projects by', 'Les projets de')} <a href="${url('home')}">jaycreation</a></span></h2>
 <div class="more">${sites.map(([k, , n, d]) => `<p><a href="${url(k)}">${n}</a><br>${d}</p>`).join('')}</div>
 <p class="legal"><a href="${url('brand')}">${t('Brand and logo', 'Marque et logo')}</a></p></div></footer>
 <script src="${asset('kit.js')}" defer></script>

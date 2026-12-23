@@ -101,6 +101,9 @@ section:last-of-type{padding-bottom:clamp(52px,7vw,96px)}
 .lead{margin-top:12px;color:var(--soft)}
 .split{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:24px clamp(28px,5vw,72px)}
 .split .three{margin-top:0}
+.inspired{margin-bottom:clamp(32px,5vw,56px);font-size:20px;font-weight:700}
+.inspired p{border-top:6px solid var(--paint);padding-top:16px}
+.inspired a{color:inherit;text-decoration-color:var(--paint);text-underline-offset:3px}
 .tour{display:grid;gap:clamp(40px,6vw,72px);margin-top:26px}
 .tour>div{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:20px clamp(28px,5vw,72px);align-items:start}
 .tour h3{border-top:6px solid var(--paint);padding-top:14px;margin-bottom:6px;font-size:20px}
