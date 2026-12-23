@@ -2,6 +2,7 @@
 @font-face{font-family:Archivo;src:url(archivo-latin.woff2) format('woff2');font-weight:100 900;font-stretch:62% 125%;font-display:swap}
 
 [data-p=home]{--paint:var(--bg);--on:var(--ink)}
+[data-p=deskscribe]{--paint:#8445a6;--on:#fff}
 [data-p=toolset]{--paint:#ffc91f;--on:#000}
 [data-p=kernelpulse]{--paint:#2dd4bf;--on:#000}
 [data-p=ocria]{--paint:#3e2f8f;--on:#fff}
@@ -93,6 +94,7 @@ pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
 .scan{height:96px;background:#fff}
 .race{height:96px;background:#2a7f93}
 .feather{height:64px;background:#2f7de1}
+.talk{height:96px;background:#ecebf7}
 
 section{padding-block:clamp(44px,6vw,80px) 0}
 section:last-of-type{padding-bottom:clamp(52px,7vw,96px)}
@@ -132,6 +134,9 @@ section:last-of-type{padding-bottom:clamp(52px,7vw,96px)}
 .three h3{border-top:6px solid var(--paint);padding-top:14px;margin-bottom:6px;font-size:20px}
 [data-p=ocria] .three h3{border-color:light-dark(#3e2f8f,#9d8ff0)}
 [data-p=brand] .three h3{border-color:var(--jay-blue)}
+[data-p=deskscribe] :is(.three,.tour) h3{border-color:light-dark(#8445a6,#d9b8ec)}
+/* Light-only screenshots: a neutral edge, since the white one would vanish on a white page */
+[data-p=deskscribe] main .shot{border-color:var(--line)}
 
 table{width:100%;border-collapse:collapse;font-size:16px;margin-top:22px}
 th,td{text-align:left;vertical-align:top;padding:12px 18px 12px 0;border-bottom:1px solid var(--line)}
@@ -156,7 +161,7 @@ dd>*+*{margin-top:8px}
 .code{background:var(--sheet);border-radius:4px;padding:16px 18px;line-height:1.5}
 
 footer{padding-block:36px 44px;background:var(--sheet)}
-footer .more{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px 32px;margin-top:18px}
+footer .more{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:18px 32px;margin-top:18px}
 footer a{font-weight:700}
 footer p{font-size:15.5px}
 footer .legal{margin-top:30px}
@@ -168,7 +173,7 @@ footer .legal{margin-top:30px}
 .band:hover .name,.band:hover h3{text-decoration:underline;text-decoration-thickness:5px;text-underline-offset:7px}
 .band p{font-size:18px}
 .band .tape{height:64px;border-top:0}.band .tape b{display:none}
-.band .beat,.band .scan,.band .race{height:64px}
+.band .talk,.band .beat,.band .scan,.band .race{height:64px}
 
 /* Brand page */
 [data-p=brand] header{--jay-bar:transparent}

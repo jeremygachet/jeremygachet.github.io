@@ -94,8 +94,8 @@ const baseOf = (path) => path.split('/').pop();
 const size = (bytes) => (bytes < 1000 ? `${bytes} B` : bytes < 1e6 ? `${(bytes / 1e3).toLocaleString(fr ? 'fr' : 'en', { maximumFractionDigits: 1 })} KB` : `${(bytes / 1e6).toLocaleString(fr ? 'fr' : 'en', { maximumFractionDigits: 1 })} MB`);
 
 const words = {
-  required: L('This is needed.', 'Il faut le remplir.'),
-  pickFile: L('Pick a file.', 'Choisis un fichier.'),
+  required: L('This is needed.', 'Ce champ est obligatoire.'),
+  pickFile: L('Pick a file.', 'Choisissez un fichier.'),
   notNumber: L('This is not a number.', "Ce n'est pas un nombre."),
   notJson: L('This is not valid JSON.', "Ce JSON n'est pas valide."),
   yes: L('yes', 'oui'),
@@ -157,7 +157,7 @@ export function mount(section, options = {}) {
 
   /* ----- The button, then the load ----- */
 
-  const note = h('p', { class: 'try-note' }, L('Everything runs on this device. Nothing you type or pick is sent anywhere.', "Tout se passe sur cet appareil : rien de ce que tu écris ou choisis n'est envoyé."));
+  const note = h('p', { class: 'try-note' }, L('Everything runs on this device. Nothing you type or pick is sent anywhere.', "Tout se passe sur cet appareil : rien de ce que vous écrivez ou choisissez n'est envoyé."));
   function intro(problem) {
     const go = h('button', { type: 'button', class: 'try-btn try-primary', onclick: () => start() }, problem ? L('Try again', 'Réessayer') : L('Try it here', 'Essayer ici'));
     startEl.replaceChildren(
@@ -396,7 +396,7 @@ export function mount(section, options = {}) {
         const format = cell(id('format'), 'Format', 'select', 'png', { groups: [['', { png: 'PNG (image)', svg: L('SVG (for print, any size)', 'SVG (pour imprimer, toutes tailles)') }]] });
         return {
           field: 'codes',
-          title: L('Your QR codes', 'Tes QR codes'),
+          title: L('Your QR codes', 'Vos QR codes'),
           desc: L('Each code gives one file to download.', 'Chaque code donne un fichier à télécharger.'),
           noun: 'Code',
           add: L('Add a code', 'Ajouter un code'),
@@ -407,7 +407,7 @@ export function mount(section, options = {}) {
       },
       weighted_average: () => ({
         field: 'items',
-        title: L('Your values', 'Tes valeurs'),
+        title: L('Your values', 'Vos valeurs'),
         desc: L('The weights are relative: they need not add up to 100.', "Les coefficients sont relatifs : leur total n'a pas besoin de faire 100."),
         noun: L('Value', 'Valeur'),
         add: L('Add a value', 'Ajouter une valeur'),
@@ -419,7 +419,7 @@ export function mount(section, options = {}) {
       }),
       compare_unit_prices: () => ({
         field: 'items',
-        title: L('Your products', 'Tes produits'),
+        title: L('Your products', 'Vos produits'),
         desc: L('All prices in the same currency. The price is for the whole quantity.', 'Tous les prix dans la même monnaie. Le prix est celui de toute la quantité.'),
         noun: L('Product', 'Produit'),
         add: L('Add a product', 'Ajouter un produit'),
@@ -432,7 +432,7 @@ export function mount(section, options = {}) {
       }),
       add_subtract_durations: () => ({
         field: 'entries',
-        title: L('Your durations', 'Tes durées'),
+        title: L('Your durations', 'Vos durées'),
         desc: L('A box left empty counts as 0.', 'Une case vide compte pour 0.'),
         noun: L('Duration', 'Durée'),
         add: L('Add a duration', 'Ajouter une durée'),
@@ -715,7 +715,7 @@ export function mount(section, options = {}) {
       const lines = !fields[many].items.enum;
       const desc = lines
         ? [...describe(one, fields[one]), L(' One per line.', ' Un par ligne.')]
-        : [L('Tick one or several.', 'Coche une ou plusieurs cases.')];
+        : [L('Tick one or several.', 'Cochez une ou plusieurs cases.')];
       const inner = lines
         ? makeFor(many, fields[many], true, sample)
         : field(many, fields[many], (base, described) => {
@@ -858,7 +858,7 @@ export function mount(section, options = {}) {
       const loaded = await ready();
       return mine.isOff ? failed('CANCELLED', '') : loaded.run(request, files);
     };
-    return Promise.race([stopped, work().catch((error) => failed('INTERNAL', `${L('The tool could not be loaded. Check the connection, then run it again.', "L'outil n'a pas pu se charger. Vérifie la connexion, puis relance.")} (${error?.message ?? error})`))]);
+    return Promise.race([stopped, work().catch((error) => failed('INTERNAL', `${L('The tool could not be loaded. Check the connection, then run it again.', "L'outil n'a pas pu se charger. Vérifiez la connexion, puis relancez.")} (${error?.message ?? error})`))]);
   }
 
   async function run() {
@@ -918,7 +918,7 @@ export function mount(section, options = {}) {
 
   /* ----- The result, for a person ----- */
 
-  const scrolling = (el) => h('div', { class: 'try-scroll', role: 'region', 'aria-label': L('Long result: scroll to read it', 'Long résultat : fais défiler pour le lire') }, el);
+  const scrolling = (el) => h('div', { class: 'try-scroll', role: 'region', 'aria-label': L('Long result: scroll to read it', 'Long résultat : faites défiler pour le lire') }, el);
   const LIMIT = 500;
 
   /** Any value of a result: numbers and text as they are, lists as lists or tables, objects as definition lists. */
@@ -930,7 +930,7 @@ export function mount(section, options = {}) {
     if (Array.isArray(data)) {
       if (!data.length) return h('span', { class: 'try-nil' }, L('none', 'aucun'));
       const shown = data.slice(0, LIMIT);
-      const more = data.length > shown.length ? h('p', { class: 'try-more-rows' }, L(`The first ${LIMIT} of ${data.length} are shown. Copy the result to get all of them.`, `Les ${LIMIT} premiers sur ${data.length} sont affichés. Copie le résultat pour tous les avoir.`)) : null;
+      const more = data.length > shown.length ? h('p', { class: 'try-more-rows' }, L(`The first ${LIMIT} of ${data.length} are shown. Copy the result to get all of them.`, `Les ${LIMIT} premiers sur ${data.length} sont affichés. Copiez le résultat pour tous les avoir.`)) : null;
       if (shown.every(isFlat)) {
         const columns = [...new Set(shown.flatMap((row) => Object.keys(row)))].slice(0, 40);
         return h('div', {}, scrolling(h('table', {}, h('thead', {}, h('tr', {}, ...columns.map((column) => h('th', { scope: 'col' }, column)))), h('tbody', {}, ...shown.map((row) => h('tr', {}, ...columns.map((column) => h('td', {}, row[column] === undefined ? '' : value(row[column]))))))) ), more);
@@ -952,7 +952,7 @@ export function mount(section, options = {}) {
         button.textContent = L('Copied', 'Copié');
         say(L('Copied.', 'Copié.'));
       } catch {
-        button.textContent = L('Not copied: select the text and copy it', 'Pas copié : sélectionne le texte et copie-le');
+        button.textContent = L('Not copied: select the text and copy it', 'Pas copié : sélectionnez le texte et copiez-le');
       }
       setTimeout(() => {
         button.textContent = label;
@@ -1007,7 +1007,7 @@ export function mount(section, options = {}) {
   function describeRequest(args) {
     const json = JSON.stringify({ operation: tool, args }, forClaude, 2);
     const pre = h('pre', { class: 'code' }, json);
-    requestEl.replaceChildren(h('summary', {}, L('The same request for Claude', 'La même demande pour Claude')), h('div', { class: 'try-req' }, h('p', { class: 'try-desc' }, L('Files are shown with a folder of your own: use their real paths.', 'Les fichiers sont montrés avec un dossier fictif : mets leurs vrais chemins.')), pre, copyButton(() => json, L('Copy the request', 'Copier la demande'))));
+    requestEl.replaceChildren(h('summary', {}, L('The same request for Claude', 'La même demande pour Claude')), h('div', { class: 'try-req' }, h('p', { class: 'try-desc' }, L('Files are shown with a folder of your own: use their real paths.', 'Les fichiers sont montrés avec un dossier fictif : indiquez leurs vrais chemins.')), pre, copyButton(() => json, L('Copy the request', 'Copier la demande'))));
   }
   requestEl.addEventListener('toggle', () => {
     if (!requestEl.open || !collect) return;

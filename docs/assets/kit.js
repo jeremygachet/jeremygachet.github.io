@@ -39,7 +39,7 @@
     tape.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'touch') { read.innerHTML = idle; armed = null; } });
     tape.addEventListener('click', (e) => {
       const a = e.target.closest('a'); if (!a || !touch || a === armed) return;
-      e.preventDefault(); armed = a; show(a, ` — ${document.documentElement.lang === 'fr' ? 'Touche encore pour ouvrir' : 'Tap again to open'}`);
+      e.preventDefault(); armed = a; show(a, ` — ${document.documentElement.lang === 'fr' ? 'Touchez de nouveau pour ouvrir' : 'Tap again to open'}`);
     });
   }
 
