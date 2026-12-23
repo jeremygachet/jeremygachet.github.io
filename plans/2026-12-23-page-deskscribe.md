@@ -6,7 +6,7 @@ sends the reader to https://deskscribe.fr (French) or https://deskscribe.fr/en/ 
 Executor: one Sonnet agent, low effort. Review: rendering on a computer and a phone, light and dark.
 
 Rules: DeskScribe is neither free, nor open source, nor downloadable today: no price, no "free", no download or
-GitHub code link. The page follows the voice of this site ("tu" in French). No em dash. Blue stays with jaycreation.
+GitHub code link. French texts say "vous", in a professional tone, on the whole site. No em dash. Blue stays with jaycreation.
 Only claims already made on deskscribe.fr.
 
 ## Files
