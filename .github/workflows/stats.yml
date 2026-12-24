@@ -1,0 +1,103 @@
+# Publishes stats.json on the "stats" branch for the phone widget.
+# File path in the repository jeremygachet.github.io: .github/workflows/stats.yml
+#
+# Repository secrets (Settings > Secrets and variables > Actions):
+#   STATS_TOKEN         fine-grained GitHub token, all repositories, permission "Administration: read-only"
+#   CLOUDFLARE_TOKEN    optional, Cloudflare API token, permission "Zone > Analytics > Read" on deskscribe.fr
+#   CLOUDFLARE_ZONE_ID  optional, zone ID shown on the Cloudflare overview page of deskscribe.fr
+#
+# stats.json is public. It holds only numbers: stars and views of public repositories, page views of the site.
+name: Stats
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: stats
+
+jobs:
+  stats:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Collect
+        env:
+          STATS_TOKEN: ${{ secrets.STATS_TOKEN }}
+          CLOUDFLARE_TOKEN: ${{ secrets.CLOUDFLARE_TOKEN }}
+          CLOUDFLARE_ZONE_ID: ${{ secrets.CLOUDFLARE_ZONE_ID }}
+          OWNER: ${{ github.repository_owner }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          mkdir -p out
+          cat > collect.mjs <<'EOF'
+          import { writeFileSync } from 'node:fs';
+          const { STATS_TOKEN, CLOUDFLARE_TOKEN, CLOUDFLARE_ZONE_ID, OWNER, REPOSITORY } = process.env;
+          if (!STATS_TOKEN) throw new Error('The secret STATS_TOKEN is missing');
+
+          const KEEP = 90, WINDOW = 14, DAY = 86400000;
+          const dates = Array.from({ length: WINDOW }, (_, i) => new Date(Date.now() - (WINDOW - 1 - i) * DAY).toISOString().slice(0, 10));
+
+          const github = async path => {
+            const response = await fetch('https://api.github.com' + path, { headers: { Accept: 'application/vnd.github+json', Authorization: `Bearer ${STATS_TOKEN}`, 'X-GitHub-Api-Version': '2022-11-28' } });
+            if (!response.ok) throw new Error(`GitHub answered ${response.status} for ${path}`);
+            return response.json();
+          };
+
+          // Days already published: GitHub itself keeps only 14 days.
+          const days = new Map();
+          const previous = await fetch(`https://raw.githubusercontent.com/${REPOSITORY}/stats/stats.json`);
+          if (previous.ok) for (const day of (await previous.json()).days) days.set(day.d, day);
+          else if (previous.status !== 404) throw new Error(`The previous stats.json answered ${previous.status}`);
+
+          // This list holds public repositories only, so no private name is ever published.
+          const list = (await github(`/users/${OWNER}/repos?per_page=100&type=owner`)).filter(repo => !repo.private && !repo.fork);
+          const views = new Map(dates.map(date => [date, 0])), repos = [];
+          for (const repo of list) {
+            const traffic = await github(`/repos/${repo.full_name}/traffic/views`);
+            for (const { timestamp, count } of traffic.views) {
+              const date = timestamp.slice(0, 10);
+              if (views.has(date)) views.set(date, views.get(date) + count);
+            }
+            repos.push({ name: repo.name, stars: repo.stargazers_count, views: traffic.count });
+          }
+
+          let site = null;
+          if (CLOUDFLARE_TOKEN && CLOUDFLARE_ZONE_ID) {
+            try {
+              const query = `query ($zone: String!, $since: Date!) { viewer { zones(filter: { zoneTag: $zone }) { httpRequests1dGroups(limit: ${WINDOW}, orderBy: [date_ASC], filter: { date_geq: $since }) { dimensions { date } sum { pageViews } } } } }`;
+              const response = await fetch('https://api.cloudflare.com/client/v4/graphql', { method: 'POST', headers: { Authorization: `Bearer ${CLOUDFLARE_TOKEN}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ query, variables: { zone: CLOUDFLARE_ZONE_ID, since: dates[0] } }) });
+              const body = await response.json();
+              if (!response.ok || body.errors?.length) throw new Error(body.errors?.[0]?.message ?? `status ${response.status}`);
+              const zone = body.data.viewer.zones[0];
+              if (!zone) throw new Error('zone not found for this token');
+              site = new Map(zone.httpRequests1dGroups.map(group => [group.dimensions.date, group.sum.pageViews]));
+            } catch (error) {
+              console.log(`::warning::Cloudflare: ${error.message}`);
+            }
+          }
+
+          for (const date of dates) {
+            const old = days.get(date);
+            days.set(date, { d: date, github: Math.max(views.get(date), old?.github ?? 0), site: site?.get(date) ?? old?.site ?? null });
+          }
+          const all = [...days.values()].sort((a, b) => (a.d < b.d ? -1 : 1)).slice(-KEEP);
+          writeFileSync('out/stats.json', JSON.stringify({ at: new Date().toISOString(), repos, days: all }));
+          console.log(`${repos.length} repositories, site ${site ? 'connected' : 'not connected'}`);
+          EOF
+          node collect.mjs
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd out
+          git init -q -b stats
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add stats.json
+          git commit -q -m "Update stats"
+          git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" stats
