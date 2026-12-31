@@ -2,6 +2,7 @@
 @font-face{font-family:Archivo;src:url(archivo-latin.woff2) format('woff2');font-weight:100 900;font-stretch:62% 125%;font-display:swap}
 
 [data-p=home]{--paint:var(--bg);--on:var(--ink)}
+[data-p=bilby]{--paint:#d31b57;--on:#fff}
 [data-p=deskscribe]{--paint:#8445a6;--on:#fff}
 [data-p=toolset]{--paint:#ffc91f;--on:#000}
 [data-p=consent]{--paint:#7a4420;--on:#fff}
@@ -96,6 +97,7 @@ pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
 .race{height:96px;background:#2a7f93}
 .feather{height:64px;background:#2f7de1}
 .talk{height:96px;background:#ecebf7}
+.books{height:96px}
 .cookies{height:96px;background:#f8e8d3}
 
 section{padding-block:clamp(44px,6vw,80px) 0}
@@ -143,7 +145,7 @@ section:last-of-type{padding-bottom:clamp(52px,7vw,96px)}
 [data-p=deskscribe] :is(.three,.tour) h3{border-color:light-dark(#8445a6,#d9b8ec)}
 [data-p=consent] :is(.three,.tour) h3{border-color:light-dark(#7a4420,#e3ac78)}
 /* Light-only screenshots: a neutral edge, since the white one would vanish on a white page */
-[data-p=deskscribe] main .shot{border-color:var(--line)}
+:is([data-p=deskscribe],[data-p=bilby]) main .shot{border-color:var(--line)}
 
 table{width:100%;border-collapse:collapse;font-size:16px;margin-top:22px}
 th,td{text-align:left;vertical-align:top;padding:12px 18px 12px 0;border-bottom:1px solid var(--line)}
@@ -168,7 +170,7 @@ dd>*+*{margin-top:8px}
 .code{background:var(--sheet);border-radius:4px;padding:16px 18px;line-height:1.5}
 
 footer{padding-block:36px 44px;background:var(--sheet)}
-footer .more{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:18px 32px;margin-top:18px}
+footer .more{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px 32px;margin-top:18px}
 footer a{font-weight:700}
 footer p{font-size:15.5px}
 footer .legal{margin-top:30px}
@@ -181,7 +183,17 @@ footer .legal{margin-top:30px}
 .band p{font-size:18px}
 .whole{white-space:nowrap}
 .band .tape{height:64px;border-top:0}.band .tape b{display:none}
-.band .talk,.band .cookies,.band .beat,.band .scan,.band .race{height:64px}
+.band .talk,.band .cookies,.band .beat,.band .scan,.band .race,.band .books{height:64px}
+
+/* Home: the websites, two painted cards, then the software bands under their own heading */
+.sites>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:26px}
+.sites .paint{display:flex;flex-direction:column;border-radius:6px;overflow:hidden}
+.sites .in{flex:1;display:flex;flex-direction:column;padding:24px 26px}
+.sites h3{font-size:clamp(30px,3.4vw,42px);line-height:1}
+.sites p:not(.lead){margin-top:12px;font-size:18px}
+.sites .acts{margin-top:auto;padding-top:22px}
+.sites .strip{height:64px}
+.software{padding-bottom:22px}
 
 /* Brand page */
 [data-p=brand] header{--jay-bar:transparent}
@@ -231,7 +243,7 @@ footer .legal{margin-top:30px}
 
 @media(max-width:860px){
  .hero,.hero.emblem,.split,.fam,.band .wrap{grid-template-columns:minmax(0,1fr)}
- .three,.vers,.vers.bad,.projects,.faces,.tour>div{grid-template-columns:minmax(0,1fr)}
+ .three,.vers,.vers.bad,.projects,.faces,.tour>div,.sites>div{grid-template-columns:minmax(0,1fr)}
  .emblem img{height:300px}
  footer .more{grid-template-columns:repeat(2,minmax(0,1fr))}
  .tape{height:66px}.tape i::before,.tape a::before{width:1px;height:16px}.tape i.five::before,.tape a.five::before{height:24px}.tape i.ten::before,.tape a.ten::before{height:34px}.tape b{top:40px;font-size:15px}
@@ -259,7 +271,7 @@ footer .legal{margin-top:30px}
 .note+p{margin-top:20px}
 #main .three+.lead,section>.three+.lead{margin:32px 0 0}
 
-/* The metabar (menu folds under 1020px): one thin neutral bar on every page, above the coloured project header */
+/* The metabar (menu folds under 1059px): one thin neutral bar on every page, above the coloured project header */
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .skip:focus{z-index:10}
 html{scroll-padding-top:72px}
@@ -275,7 +287,7 @@ html{scroll-padding-top:72px}
 .metabar li a{display:block;padding-block:12px}
 .metabar summary{display:none}
 .metabar .contact{padding-block:12px;white-space:nowrap}
-@media(max-width:1020px){
+@media(max-width:1059px){
  .metabar .wrap{gap:8px 14px}
  .metabar .logo{margin-right:auto}
  .metabar .menu{margin-right:0}
@@ -287,3 +299,4 @@ html{scroll-padding-top:72px}
  .metabar li a{padding-block:13px}
  html{scroll-padding-top:64px}
 }
+.metabar li a{white-space:nowrap}

@@ -5,16 +5,17 @@ const GH = 'https://github.com/jeremygachet';
 const spaces = (s) => s.replace(/ ([:;?!»%€])/g, '\u00a0$1').replace(/« /g, '«\u00a0');
 const three = (items) => `<div class="three">${items.map(([h, p]) => `<div><h3>${h}</h3><p>${p}</p></div>`).join('')}</div>`;
 /** Features shown one per row: the text, then a screenshot of it. Each item is [title, text, image name, alt text];
- *  a fifth value [width, height] marks a picture with a light version only. */
-const tour = (c, items) => `<div class="tour">${items.map(([h, p, name, alt, size]) => `<div><div><h3>${h}</h3><p>${p}</p></div>${size ? flat(c, name, ...size, alt) : shot(c, name, 1440, 900, alt)}</div>`).join('')}</div>`;
+ *  a fifth value [width, height] marks a picture with a light version only,
+ *  and a sixth, '', one picture for both languages. */
+const tour = (c, items) => `<div class="tour">${items.map(([h, p, name, alt, size, lang]) => `<div><div><h3>${h}</h3><p>${p}</p></div>${size ? flat(c, name, ...size, alt, '', lang) : shot(c, name, 1440, 900, alt)}</div>`).join('')}</div>`;
 const facts = (rows) => `<table class="stack"><tbody>${rows.map(([h, d]) => `<tr><th scope="row">${h}</th><td>${d}</td></tr>`).join('')}</tbody></table>`;
 const steps = (items) => `<ol class="steps">${items.map(([h, b]) => `<li><div><h3>${h}</h3>${b}</div></li>`).join('')}</ol>`;
 const cmds = (...c) => c.map(command).join('');
 const split = (id, title, lead, body) => `<section class="split"${id ? ` id="${id}"` : ''}><div><h2>${title}</h2>${lead ? `<p class="lead">${lead}</p>` : ''}</div><div>${body}</div></section>`;
 const hero = (title, text, acts, side = '') => `<div class="hero${side ? '' : ' solo'}"><div><h1>${title}</h1><p>${text}</p>${acts ? `<div class="acts">${acts}</div>` : ''}</div>${side}</div>`;
 const shot = (c, name, w, h, alt, caption = '') => `<figure><picture><source srcset="${c.asset(`img/${name}-${c.l}-dark.webp`)}" media="(prefers-color-scheme: dark)"><img class="shot" src="${c.asset(`img/${name}-${c.l}-light.webp`)}" width="${w}" height="${h}" alt="${esc(alt)}"></picture>${caption ? `<figcaption>${caption}</figcaption>` : ''}</figure>`;
-/** A screenshot with a light version only. */
-const flat = (c, name, w, h, alt, caption = '') => `<figure><img class="shot" src="${c.asset(`img/${name}-${c.l}.webp`)}" width="${w}" height="${h}" alt="${esc(alt)}">${caption ? `<figcaption>${caption}</figcaption>` : ''}</figure>`;
+/** A screenshot with a light version only; `lang` is '' when the same file serves both languages. */
+const flat = (c, name, w, h, alt, caption = '', lang = `-${c.l}`) => `<figure><img class="shot" src="${c.asset(`img/${name}${lang}.webp`)}" width="${w}" height="${h}" alt="${esc(alt)}">${caption ? `<figcaption>${caption}</figcaption>` : ''}</figure>`;
 const app = (name, desc, os, licence) => (c, url) => ({ '@context': 'https://schema.org', '@type': 'SoftwareApplication', name, description: desc[c.l], url, operatingSystem: os, applicationCategory: 'UtilitiesApplication', offers: { '@type': 'Offer', price: 0, priceCurrency: 'EUR' }, author: { '@type': 'Organization', name: 'jaycreation' }, ...(licence && { license: licence }) });
 
 /** One tool as a list item: the single place where a tool link is drawn. */
@@ -32,26 +33,58 @@ export function makePages({ FAMILIES, TOOLS, GUIDE, COUNT }) {
   const pages = [];
   const add = (p) => pages.push({ ...p, ...Object.fromEntries(['nav', 'hero', 'after', 'main', 'end'].filter((k) => p[k]).map((k) => [k, (c) => p[k](w(c))])) });
 
+  const dsSite = (c) => (c.l === 'fr' ? 'https://deskscribe.fr/' : 'https://deskscribe.fr/en/');
+  const site = 'https://bilby.fr/';
+
   // --- Home ---------------------------------------------------------------------
   add({
     key: 'home', paint: 'home', brand: true, wide: true, name: 'jaycreation', slug: { en: '', fr: '' },
     title: { en: 'jaycreation: next-generation code for AI, by AI', fr: 'jaycreation : du code nouvelle génération pour l’IA, par l’IA' },
-    desc: { en: 'The projects of jaycreation: meeting transcripts, exact tools for Claude Code, cookie consent for websites, a process monitor, PDF to Markdown and a contest scoreboard.', fr: 'Les projets de jaycreation : transcription de réunions, outils pour Claude Code, consentement aux cookies, moniteur de processus, PDF en Markdown, tableau de scores.' },
-    nav: ({ t, url }) => [[t('Brand', 'Marque'), url('brand')], ['GitHub', GH]],
+    desc: { en: 'jaycreation projects: Bilby children’s stories, meeting transcripts, tools for Claude Code, cookie consent, a process monitor, PDF to Markdown and a scoreboard.', fr: 'Les projets de jaycreation : histoires Bilby, transcription de réunions, outils pour Claude Code, consentement aux cookies, moniteur de processus, PDF en Markdown.' },
+    nav: ({ t, url }) => [[t('Websites', 'Sites web'), '#sites'], [t('Brand', 'Marque'), url('brand')], ['GitHub', GH]],
     hero: ({ t }) => `<div class="open"><h1>${t('Next-generation code for AI, by AI', 'Du code nouvelle génération pour l’IA, par l’IA')}</h1><p>${t('Backed by more than 20 years of software development. Pick a project to see what it does.', 'Avec plus de 20 ans de développement logiciel derrière. Choisissez un projet pour découvrir ce qu’il fait.')}</p></div>`,
-    main: (c) => [
+    main: (c) => `<section class="sites wrap" id="sites"><h2>${c.t('Websites', 'Les sites web')}</h2><p class="lead">${c.t('Online now, open to everyone.', 'En ligne dès maintenant, ouverts à tous.')}</p><div>${[
+      ['bilby', 'Bilby', c.t('Illustrated stories for children aged 3 to 11, free to read online. In French.', 'Des histoires illustrées pour les enfants de 3 à 11 ans, à lire gratuitement en ligne.'), site, c.t('Visit bilby.fr', 'Aller sur bilby.fr'), 'books'],
+      ['deskscribe', 'DeskScribe', c.t('The website of the app that turns your meetings into text on your own computer.', 'Le site de l’application qui transcrit vos réunions sur votre ordinateur.'), dsSite(c), c.t('Visit deskscribe.fr', 'Aller sur deskscribe.fr'), 'talk'],
+    ].map(([k, n, d, to, visit, s]) => `<div class="paint" data-p="${k}"><div class="in"><h3 class="name">${n}</h3><p>${d}</p><div class="acts"><a class="btn" href="${to}">${visit}</a><a href="${c.url(k)}">${c.t(`Discover ${n}`, `Découvrir ${n}`)}</a></div></div>${c.strip(s)}</div>`).join('')}</div></section>
+<h2 class="wrap software">${c.t('Software', 'Les logiciels')}</h2>
+` + [
       ['deskscribe', 'DeskScribe', c.t('Records your meetings and writes the text on your own computer. A lifetime licence, and your data stays with you.', 'Enregistre vos réunions et en rédige la transcription sur votre ordinateur. Licence à vie, et vos données restent sous votre contrôle.'), 'talk'],
       ['toolset', 'Toolset', c.t(`${COUNT} exact tools for Claude Code: calculations, money, dates, units, text, CSV, JSON, SQL, PDF, QR codes and barcodes.`, `${COUNT} outils exacts pour Claude Code : calculs, argent, dates, unités, textes, CSV, JSON, SQL, PDF, QR codes et codes-barres.`), 'tape'],
       ['consent', 'JS cookie consent <span class="whole">auto-managed</span>', c.t('Cookie consent for any JavaScript site: it detects cookies, then blocks and deletes the ones the visitor refuses.', 'Le consentement aux cookies pour tout site JavaScript : il détecte les cookies, puis bloque et supprime ceux que le visiteur refuse.'), 'cookies'],
       ['kernelpulse', 'KernelPulse', c.t('A process monitor for Windows and Linux that names every program in plain language.', 'Un moniteur de processus pour Windows et Linux qui nomme chaque programme en langage clair.'), 'beat'],
       ['ocria', 'OCRia-nano Desktop', c.t('Drop a PDF on the window and get Markdown, text or JSON, on Windows and Ubuntu.', 'Déposez un PDF sur la fenêtre et récupérez du Markdown, du texte ou du JSON, sous Windows et Ubuntu.'), 'scan'],
       ['scoreboard', 'Krakathon scoreboard', c.t('A live scoreboard for a coding contest, where every team is a boat. Built in 2018.', 'Un tableau de scores en direct pour un concours de code, où chaque équipe est un bateau. Créé en 2018.'), 'race'],
-    ].map(([k, n, d, s]) => `<a class="band paint" data-p="${k}" href="${c.url(k)}"><div class="wrap"><h2 class="name">${n}</h2><p>${d}</p></div>${c.strip(s)}</a>`).join('\n'),
+    ].map(([k, n, d, s]) => `<a class="band paint" data-p="${k}" href="${c.url(k)}"><div class="wrap"><h3 class="name">${n}</h3><p>${d}</p></div>${c.strip(s)}</a>`).join('\n'),
     data: (c, url) => ({ '@context': 'https://schema.org', '@type': 'Organization', name: 'jaycreation', url, slogan: 'Next-generation code for AI, by AI', sameAs: [GH] }),
   });
 
+  // --- Bilby ----------------------------------------------------------------------
+  const bbDesc = { en: 'Bilby is a French website of illustrated stories for children aged 3 to 11. More than 50 are free to read without an account, classic tales included.', fr: 'Bilby propose des histoires illustrées pour les enfants de 3 à 11 ans. Plus de 50 se lisent gratuitement et sans compte, contes classiques compris.' };
+  add({
+    key: 'bilby', paint: 'bilby', name: 'Bilby', icon: 'img/bilby-icon.png', slug: { en: 'bilby/', fr: 'bilby/' },
+    title: { en: 'Bilby: illustrated bedtime stories to read for free', fr: 'Bilby : des histoires du soir illustrées à lire gratuitement' }, desc: bbDesc,
+    data: (c) => ({ '@context': 'https://schema.org', '@type': 'WebSite', name: 'Bilby', description: bbDesc[c.l], url: site, inLanguage: 'fr', author: { '@type': 'Organization', name: 'jaycreation' } }),
+    nav: (c) => [[c.t('Features', 'Fonctions'), '#features'], [c.t('Facts', 'L’essentiel'), '#facts'], ['bilby.fr', site]],
+    hero: (c) => hero(c.t('A story for tonight', 'Une histoire pour ce soir'), c.t('Bilby is a website of illustrated stories for children aged 3 to 11, to read together or alone. The site is in French.', 'Bilby est un site d’histoires illustrées pour les enfants de 3 à 11 ans, à lire ensemble ou seul.'),
+      `<a class="btn" href="${site}">${c.t('Visit bilby.fr', 'Aller sur bilby.fr')}</a><a href="#features">${c.t('See what it offers', 'Voir ce qu’il propose')}</a>`,
+      flat(c, 'bilby-accueil', 1440, 900, c.t('The Bilby home page: the story of the week, then stories to choose by age', 'La page d’accueil de Bilby : l’histoire de la semaine, puis des histoires à choisir selon l’âge'), '', '')),
+    after: (c) => c.strip('books'),
+    main: (c) => `<section id="features"><h2>${c.t('From the choice to the last page', 'Du choix à la dernière page')}</h2>${tour(c, [
+      [c.t('Choose by age and length', 'Choisissez selon l’âge et la durée'), c.t('Three age groups, from 3 to 11, and stories of about 3 to 10 minutes. You can also filter by theme or by style of pictures.', 'Trois tranches d’âge, de 3 à 11 ans, et des histoires de 3 à 10 minutes environ. Vous pouvez aussi filtrer par thème ou par style d’images.'), 'bilby-histoires', c.t('The list of stories on Bilby, with filters and the cover of each story', 'La liste des histoires sur Bilby, avec les filtres et la couverture de chaque histoire'), [1440, 900], ''],
+      [c.t('Turn the pages', 'Tournez les pages'), c.t('The book opens on the screen, with a picture on one side and the text on the other. The text can be enlarged, and a night mode softens the screen.', 'Le livre s’ouvre à l’écran, l’image d’un côté et le texte de l’autre. Le texte s’agrandit, et un mode veilleuse adoucit l’écran.'), 'bilby-livre', c.t('A Bilby story open like a book: an illustration on one page, the text on the other', 'Une histoire Bilby ouverte comme un livre : une illustration sur une page, le texte sur l’autre'), [1440, 900], ''],
+      [c.t('Find the classic tales again', 'Retrouvez les contes classiques'), c.t('Goldilocks, Cinderella, Puss in Boots and others, retold for a given age, with the original text alongside.', 'Boucle d’or, Cendrillon, le Chat botté et d’autres, racontés pour un âge précis, avec le texte original à côté.'), 'bilby-classiques', c.t('The classic tales page of Bilby, with the cover of each tale', 'La page des contes classiques de Bilby, avec la couverture de chaque conte'), [1440, 900], '']])}</section>
+${split('facts', c.t('Facts', 'L’essentiel'), '', facts([
+      [c.t('Address', 'Adresse'), `<a href="${site}">bilby.fr</a>`],
+      [c.t('Age', 'Âge'), c.t('3 to 11', 'De 3 à 11 ans')],
+      [c.t('Language', 'Langue'), c.t('French', 'Français')],
+      [c.t('Price', 'Prix'), c.t('More than 50 stories are free without an account. A free account opens more of them.', 'Plus de 50 histoires sont gratuites sans compte. Un compte gratuit en ouvre davantage.')],
+      [c.t('Data', 'Données'), c.t('Hosted in France', 'Hébergées en France')],
+      [c.t('Coming next', 'À venir'), c.t('Personalised stories where the child is the hero', 'Des histoires personnalisées dont l’enfant est le héros')]])
+      + `<div class="note"><h3>${c.t('Read a story now', 'Lire une histoire maintenant')}</h3><p><a href="${site}">${c.t('Open bilby.fr', 'Ouvrir bilby.fr')}</a></p></div>`)}`,
+  });
+
   // --- DeskScribe ----------------------------------------------------------------
-  const dsSite = (c) => (c.l === 'fr' ? 'https://deskscribe.fr/' : 'https://deskscribe.fr/en/');
   const dsDesc = { en: 'DeskScribe records meetings and dictated notes and writes the text on your computer, without a connection. Lifetime licence, and a company version with its own server.', fr: 'DeskScribe enregistre réunions et notes dictées et rédige le texte sur votre ordinateur, sans connexion. Licence à vie, et version entreprise avec son propre serveur.' };
   add({
     key: 'deskscribe', paint: 'deskscribe', name: 'DeskScribe', icon: 'img/deskscribe-icon.svg', slug: { en: 'deskscribe/', fr: 'deskscribe/' },
@@ -335,7 +368,7 @@ ${split('', c.t('Space and size', 'Espace et taille'), '', three([
 <div class="ink black"><strong>${c.t('Feather black', 'Noir plume')}</strong><span>#0A0A0A<br>rgb(10 10 10)</span></div>
 <div class="ink white"><strong>${c.t('White', 'Blanc')}</strong><span>#FFFFFF<br>rgb(255 255 255)</span></div></div>
 <p class="lead">${c.t('On blue, write small text in black. White on this blue is only clear enough for large text and for the logo (contrast of 4.1 to 1).', 'Sur le bleu, écrivez les petits textes en noir. Le blanc sur ce bleu n’est assez lisible que pour les grands textes et pour le logo (contraste de 4,1 pour 1).')}</p></section>
-<section><h2>${c.t('One colour and one strip for each project', 'Une couleur et une frise par projet')}</h2><p class="lead">${c.t('Blue stays with jaycreation. Each project has its own colour, and a strip that shows what it does.', 'Le bleu reste à jaycreation. Chaque projet a sa couleur, et une frise qui montre ce qu’il fait.')}</p><div class="projects">${[['deskscribe', 'DeskScribe', '#8445A6', 'talk'], ['toolset', 'Toolset', '#FFC91F', 'tape'], ['consent', 'JS cookie consent auto-managed', '#7A4420', 'cookies'], ['kernelpulse', 'KernelPulse', '#2DD4BF', 'beat'], ['ocria', 'OCRia-nano Desktop', '#3E2F8F', 'scan'], ['scoreboard', 'Krakathon scoreboard', '#FF9478', 'race']].map(([k, n, hex, s]) => `<a class="band paint" data-p="${k}" href="${c.url(k)}"><div class="in"><h3>${n}</h3><span>${hex}</span></div>${c.strip(s)}</a>`).join('')}</div></section>
+<section><h2>${c.t('One colour and one strip for each project', 'Une couleur et une frise par projet')}</h2><p class="lead">${c.t('Blue stays with jaycreation. Each project has its own colour, and a strip that shows what it does.', 'Le bleu reste à jaycreation. Chaque projet a sa couleur, et une frise qui montre ce qu’il fait.')}</p><div class="projects">${[['bilby', 'Bilby', '#D31B57', 'books'], ['deskscribe', 'DeskScribe', '#8445A6', 'talk'], ['toolset', 'Toolset', '#FFC91F', 'tape'], ['consent', 'JS cookie consent auto-managed', '#7A4420', 'cookies'], ['kernelpulse', 'KernelPulse', '#2DD4BF', 'beat'], ['ocria', 'OCRia-nano Desktop', '#3E2F8F', 'scan'], ['scoreboard', 'Krakathon scoreboard', '#FF9478', 'race']].map(([k, n, hex, s]) => `<a class="band paint" data-p="${k}" href="${c.url(k)}"><div class="in"><h3>${n}</h3><span>${hex}</span></div>${c.strip(s)}</a>`).join('')}</div></section>
 ${split('type', c.t('Two typefaces', 'Deux typographies'), c.t('Both are free, under the Open Font License.', 'Les deux sont libres, sous licence Open Font License.'), `<div class="faces"><div><img src="${c.asset('brand/logo-clair.svg')}" class="only-light" alt=""><img src="${c.asset('brand/logo-sombre.svg')}" class="only-dark" alt=""><h3>Inter</h3><p>${c.t('The name and the tagline in the logo. They are already drawn as shapes, so there is nothing to install.', 'Le nom et la baseline du logo. Ils sont déjà dessinés en formes : rien à installer.')}</p></div><div><div class="aa">Archivo</div><h3>Archivo</h3><p>${c.t('Titles and text on the websites. Wide and heavy for titles, regular for text.', 'Les titres et les textes des sites. Large et grasse pour les titres, normale pour les textes.')}</p></div></div>`)}
 ${split('', c.t('The words', 'Les mots'), '', facts([
       [c.t('Name', 'Nom'), c.t('jaycreation, in one word and lower case, even at the start of a sentence', 'jaycreation, en un mot et en minuscules, même en début de phrase')],
