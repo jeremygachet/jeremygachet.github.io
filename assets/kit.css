@@ -4,6 +4,7 @@
 [data-p=home]{--paint:var(--bg);--on:var(--ink)}
 [data-p=deskscribe]{--paint:#8445a6;--on:#fff}
 [data-p=toolset]{--paint:#ffc91f;--on:#000}
+[data-p=consent]{--paint:#7a4420;--on:#fff}
 [data-p=kernelpulse]{--paint:#2dd4bf;--on:#000}
 [data-p=ocria]{--paint:#3e2f8f;--on:#fff}
 [data-p=scoreboard]{--paint:#ff9478;--on:#000}
@@ -95,6 +96,7 @@ pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
 .race{height:96px;background:#2a7f93}
 .feather{height:64px;background:#2f7de1}
 .talk{height:96px;background:#ecebf7}
+.cookies{height:96px;background:#f8e8d3}
 
 section{padding-block:clamp(44px,6vw,80px) 0}
 section:last-of-type{padding-bottom:clamp(52px,7vw,96px)}
@@ -105,6 +107,7 @@ section:last-of-type{padding-bottom:clamp(52px,7vw,96px)}
 .inspired p{border-top:6px solid var(--paint);padding-top:16px}
 .inspired a{color:inherit;text-decoration-color:var(--paint);text-underline-offset:3px}
 .tour{display:grid;gap:clamp(40px,6vw,72px);margin-top:26px}
+.three+.tour{margin-top:clamp(40px,6vw,72px)}
 .tour>div{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:20px clamp(28px,5vw,72px);align-items:start}
 .tour h3{border-top:6px solid var(--paint);padding-top:14px;margin-bottom:6px;font-size:20px}
 
@@ -138,6 +141,7 @@ section:last-of-type{padding-bottom:clamp(52px,7vw,96px)}
 [data-p=ocria] .three h3{border-color:light-dark(#3e2f8f,#9d8ff0)}
 [data-p=brand] .three h3{border-color:var(--jay-blue)}
 [data-p=deskscribe] :is(.three,.tour) h3{border-color:light-dark(#8445a6,#d9b8ec)}
+[data-p=consent] :is(.three,.tour) h3{border-color:light-dark(#7a4420,#e3ac78)}
 /* Light-only screenshots: a neutral edge, since the white one would vanish on a white page */
 [data-p=deskscribe] main .shot{border-color:var(--line)}
 
@@ -164,7 +168,7 @@ dd>*+*{margin-top:8px}
 .code{background:var(--sheet);border-radius:4px;padding:16px 18px;line-height:1.5}
 
 footer{padding-block:36px 44px;background:var(--sheet)}
-footer .more{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:18px 32px;margin-top:18px}
+footer .more{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:18px 32px;margin-top:18px}
 footer a{font-weight:700}
 footer p{font-size:15.5px}
 footer .legal{margin-top:30px}
@@ -175,8 +179,9 @@ footer .legal{margin-top:30px}
 .band .name{font-size:clamp(34px,4.6vw,56px);line-height:1}
 .band:hover .name,.band:hover h3{text-decoration:underline;text-decoration-thickness:5px;text-underline-offset:7px}
 .band p{font-size:18px}
+.whole{white-space:nowrap}
 .band .tape{height:64px;border-top:0}.band .tape b{display:none}
-.band .talk,.band .beat,.band .scan,.band .race{height:64px}
+.band .talk,.band .cookies,.band .beat,.band .scan,.band .race{height:64px}
 
 /* Brand page */
 [data-p=brand] header{--jay-bar:transparent}
@@ -254,7 +259,7 @@ footer .legal{margin-top:30px}
 .note+p{margin-top:20px}
 #main .three+.lead,section>.three+.lead{margin:32px 0 0}
 
-/* The metabar (menu folds under 860px): one thin neutral bar on every page, above the coloured project header */
+/* The metabar (menu folds under 1020px): one thin neutral bar on every page, above the coloured project header */
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .skip:focus{z-index:10}
 html{scroll-padding-top:72px}
@@ -270,7 +275,7 @@ html{scroll-padding-top:72px}
 .metabar li a{display:block;padding-block:12px}
 .metabar summary{display:none}
 .metabar .contact{padding-block:12px;white-space:nowrap}
-@media(max-width:860px){
+@media(max-width:1020px){
  .metabar .wrap{gap:8px 14px}
  .metabar .logo{margin-right:auto}
  .metabar .menu{margin-right:0}
