@@ -45,6 +45,23 @@ const scan = () => {
   return `<div class="strip scan">${long(96, `<g fill="#3e2f8f">${row(14, 0)}${row(73, 4)}</g><rect y="40" width="5600" height="16" fill="#ffc53d"/>`)}</div>`;
 };
 
+/** Central Observability Connector: the requests of several sites, pulled into one line. A ring is a request that failed. */
+const gather = () => {
+  const lanes = [16, 48, 80], failed = { 1: 2, 5: 0, 6: 3 };
+  let lines = '', dots = '';
+  for (let x = 0, n = 0; x < 5600; x += 560) {
+    for (const y of lanes) {
+      lines += `<path d="M${x + 24} ${y}H${x + 210}C${x + 270} ${y} ${x + 270} 48 ${x + 330} 48H${x + 480}"/>`;
+      dots += `<rect x="${x + 14}" y="${y - 11}" width="30" height="22" rx="4"/>`;
+      for (let i = 0; i < 4; i++) dots += `<circle cx="${x + 78 + i * 36 + (y === 48 ? 14 : 0)}" cy="${y}" r="${failed[n % 9] === i ? '6" fill="#dff3e4" stroke="#1e6b3c" stroke-width="4' : 7}"/>`;
+      n++;
+    }
+    dots += `<rect x="${x + 350}" y="26" width="170" height="44" rx="6"/>`;
+    [37, 52].forEach((y, row) => { dots += `<g fill="#dff3e4"><rect x="${x + 366}" y="${y}" width="${row ? 92 : 58}" height="7" rx="3.5"/><rect x="${x + (row ? 468 : 434)}" y="${y}" width="${row ? 36 : 70}" height="7" rx="3.5"/></g>`; });
+  }
+  return `<div class="strip gather">${long(96, `<g fill="none" stroke="#1e6b3c" stroke-width="4">${lines}</g><g fill="#1e6b3c">${dots}</g>`)}</div>`;
+};
+
 /** Scoreboard: every team is a boat, at its own distance. */
 const race = () => {
   let wave = 'M0 74'; for (let x = 0; x < 5600; x += 56) wave += 'q14-13 28 0t28 0';
@@ -68,4 +85,4 @@ const feather = () => {
   return `<div class="strip feather">${long(96, `<rect width="5600" height="96" fill="#2f7de1"/><g fill="#0a0a0a">${s}</g>`)}</div>`;
 };
 
-export const STRIPS = { tape, talk, cookies, beat, scan, race, books, feather };
+export const STRIPS = { tape, talk, cookies, beat, scan, gather, race, books, feather };
