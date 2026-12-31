@@ -40,7 +40,7 @@ export function makePages({ FAMILIES, TOOLS, GUIDE, COUNT }) {
   add({
     key: 'home', paint: 'home', brand: true, wide: true, name: 'jaycreation', slug: { en: '', fr: '' },
     title: { en: 'jaycreation: next-generation code for AI, by AI', fr: 'jaycreation : du code nouvelle génération pour l’IA, par l’IA' },
-    desc: { en: 'jaycreation projects: Bilby children’s stories, DeskScribe meeting transcripts, tools for Claude Code, a process monitor, PDF to Markdown and a contest scoreboard.', fr: 'Les projets de jaycreation : histoires Bilby pour enfants, DeskScribe, outils pour Claude Code, moniteur de processus, PDF en Markdown et tableau de scores.' },
+    desc: { en: 'jaycreation projects: Bilby children’s stories, meeting transcripts, tools for Claude Code, cookie consent, a process monitor, PDF to Markdown and a scoreboard.', fr: 'Les projets de jaycreation : histoires Bilby, transcription de réunions, outils pour Claude Code, consentement aux cookies, moniteur de processus, PDF en Markdown.' },
     nav: ({ t, url }) => [[t('Websites', 'Sites web'), '#sites'], [t('Brand', 'Marque'), url('brand')], ['GitHub', GH]],
     hero: ({ t }) => `<div class="open"><h1>${t('Next-generation code for AI, by AI', 'Du code nouvelle génération pour l’IA, par l’IA')}</h1><p>${t('Backed by more than 20 years of software development. Pick a project to see what it does.', 'Avec plus de 20 ans de développement logiciel derrière. Choisissez un projet pour découvrir ce qu’il fait.')}</p></div>`,
     main: (c) => `<section class="sites wrap" id="sites"><h2>${c.t('Websites', 'Les sites web')}</h2><p class="lead">${c.t('Online now, open to everyone.', 'En ligne dès maintenant, ouverts à tous.')}</p><div>${[
@@ -51,6 +51,7 @@ export function makePages({ FAMILIES, TOOLS, GUIDE, COUNT }) {
 ` + [
       ['deskscribe', 'DeskScribe', c.t('Records your meetings and writes the text on your own computer. A lifetime licence, and your data stays with you.', 'Enregistre vos réunions et en rédige la transcription sur votre ordinateur. Licence à vie, et vos données restent sous votre contrôle.'), 'talk'],
       ['toolset', 'Toolset', c.t(`${COUNT} exact tools for Claude Code: calculations, money, dates, units, text, CSV, JSON, SQL, PDF, QR codes and barcodes.`, `${COUNT} outils exacts pour Claude Code : calculs, argent, dates, unités, textes, CSV, JSON, SQL, PDF, QR codes et codes-barres.`), 'tape'],
+      ['consent', 'JS cookie consent <span class="whole">auto-managed</span>', c.t('Cookie consent for any JavaScript site: it detects cookies, then blocks and deletes the ones the visitor refuses.', 'Le consentement aux cookies pour tout site JavaScript : il détecte les cookies, puis bloque et supprime ceux que le visiteur refuse.'), 'cookies'],
       ['kernelpulse', 'KernelPulse', c.t('A process monitor for Windows and Linux that names every program in plain language.', 'Un moniteur de processus pour Windows et Linux qui nomme chaque programme en langage clair.'), 'beat'],
       ['ocria', 'OCRia-nano Desktop', c.t('Drop a PDF on the window and get Markdown, text or JSON, on Windows and Ubuntu.', 'Déposez un PDF sur la fenêtre et récupérez du Markdown, du texte ou du JSON, sous Windows et Ubuntu.'), 'scan'],
       ['scoreboard', 'Krakathon scoreboard', c.t('A live scoreboard for a coding contest, where every team is a boat. Built in 2018.', 'Un tableau de scores en direct pour un concours de code, où chaque équipe est un bateau. Créé en 2018.'), 'race'],
@@ -172,6 +173,60 @@ ${split('install', c.t('Install it with one command', 'Installez-le en une comma
         return `<section class="split prose"><h2>${c.inline(p.title)}</h2><div>${body}</div></section>`;
       }).join('\n'),
     });
+  });
+
+  // --- JS cookie consent auto-managed ---------------------------------------------
+  const cc = `${GH}/js-cookie-consent-auto-managed`, ccName = 'JS cookie consent auto-managed';
+  const ccDesc = { en: 'An open source cookie consent module for any JavaScript site. It detects cookies, blocks and deletes the ones that are not accepted, and shows a banner you can restyle.', fr: 'Un module libre de consentement aux cookies pour tout site JavaScript. Il détecte les cookies, bloque et supprime les refusés, et affiche un bandeau à vos couleurs.' };
+  const ccLook = (c, template, text) => shot(c, `consent-${template}`, 1440, 900, c.t(`The ${template} template on a sample site`, `Le modèle ${template} sur un site d’exemple`), `<strong>${template}</strong>, ${text}`);
+  add({
+    key: 'consent', paint: 'consent', name: ccName, slug: { en: 'js-cookie-consent-auto-managed/', fr: 'js-cookie-consent-auto-managed/' },
+    title: { en: 'JS cookie consent auto-managed: open source cookie banner', fr: 'JS cookie consent auto-managed : bandeau cookies open source' }, desc: ccDesc,
+    data: app(ccName, ccDesc, 'Any', `${cc}/blob/main/LICENSE`),
+    nav: (c) => [[c.t('Features', 'Fonctions'), '#features'], [c.t('Templates', 'Modèles'), '#templates'], [c.t('Install', 'Installer'), '#install'], [c.t('Rules', 'Règles'), '#rules'], ['GitHub', cc]],
+    hero: (c) => hero(c.t('Cookie consent that enforces the answer', 'Un bandeau cookies qui applique le choix du visiteur'), c.t('An open source module for any JavaScript site. It finds the cookies your pages create, asks the visitor, then blocks and deletes the ones that are not accepted.', 'Un module libre pour tout site JavaScript. Il repère les cookies créés par vos pages, interroge le visiteur, puis bloque et supprime ceux qui ne sont pas acceptés.'),
+      `<a class="btn" href="#install">${c.t('Install the module', 'Installer le module')}</a><a href="${cc}">${c.t('Read the code', 'Lire le code')}</a>`,
+      shot(c, 'consent-card', 1440, 900, c.t('The cookie banner on a sample site: three purposes, then two identical buttons, Reject all and Accept all', 'Le bandeau sur un site d’exemple : trois finalités, puis deux boutons identiques, Tout refuser et Tout accepter'), c.t('The default banner, on a sample site', 'Le bandeau par défaut, sur un site d’exemple'))),
+    after: (c) => c.strip('cookies'),
+    main: (c) => `<section id="features"><h2>${c.t('From the cookie to the choice', 'Du cookie au choix du visiteur')}</h2>${three([
+      [c.t('It notices every new cookie', 'Il repère chaque nouveau cookie'), c.t('Cookies, <code>localStorage</code> and <code>sessionStorage</code> are watched while the page runs. About 40 vendors are recognised by name.', 'Les cookies, le <code>localStorage</code> et le <code>sessionStorage</code> sont surveillés pendant que la page fonctionne. Une quarantaine de fournisseurs sont reconnus par leur nom.')],
+      [c.t('It refuses what it does not know', 'Il refuse ce qu’il ne connaît pas'), c.t('An unknown cookie is never called necessary by guesswork. It stays blocked until you declare it, even after “Accept all”.', 'Un cookie inconnu n’est jamais classé « nécessaire » par déduction. Il reste bloqué tant que vous ne l’avez pas déclaré, même après « Tout accepter ».')],
+      [c.t('It deletes what was refused', 'Il supprime ce qui est refusé'), c.t('Refused cookies are deleted at the start, when consent is withdrawn and while the page is open.', 'Les cookies refusés sont supprimés au démarrage, au retrait du consentement et tant que la page est ouverte.')]])}
+${tour(c, [[c.t('A detailed choice', 'Un choix détaillé'), c.t('The visitor sees the name, provider, purpose and duration of each cookie, and turns on only what they agree to. A button on the page reopens this panel at any time.', 'Le visiteur voit le nom, le fournisseur, la finalité et la durée de chaque cookie, et n’active que ce qu’il accepte. Un bouton sur la page rouvre ce panneau à tout moment.'), 'consent-panel', c.t('The preferences panel: necessary cookies are always active, and the other categories are off by default', 'Le panneau des préférences : les cookies nécessaires sont toujours actifs, les autres catégories sont désactivées par défaut')]])}</section>
+<section id="templates"><h2>${c.t('Six animated templates', 'Six modèles animés')}</h2><p class="lead">${c.t('Colours, fonts, corners, transparency and rhythm change with 21 CSS variables. Every template has a light and a dark version, and respects the reduced motion setting.', 'Les couleurs, les polices, les arrondis, la transparence et le rythme se règlent avec 21 variables CSS. Chaque modèle a une version claire et une version sombre, et respecte le réglage de réduction des animations.')}</p><div class="vers">
+${ccLook(c, 'card', c.t('a sober card in a corner', 'une carte sobre dans un angle'))}
+${ccLook(c, 'bar', c.t('a dark strip across the bottom', 'un bandeau sombre en bas de page'))}
+${ccLook(c, 'glass', c.t('a pane that takes the colours of the page', 'une vitre qui prend les couleurs de la page'))}
+${ccLook(c, 'center', c.t('in the middle of the screen', 'au milieu de l’écran'))}
+${ccLook(c, 'paper', c.t('a school notebook, for stories and children’s sites', 'un cahier d’écolier, pour les histoires et les sites pour enfants'))}
+${ccLook(c, 'arcade', c.t('pixel corners, for games', 'des angles en pixels, pour les jeux'))}
+</div></section>
+${split('install', c.t('Install it', 'Installez-le'), c.t('You need Node.js 18.19 or later. The module is not on npm yet: this command takes it from GitHub.', 'Il faut Node.js 18.19 ou plus récent. Le module n’est pas encore sur npm : cette commande le récupère sur GitHub.'), steps([
+      [c.t('Add the module', 'Ajoutez le module'), cmds('npm install github:jeremygachet/js-cookie-consent-auto-managed')],
+      [c.t('Start by observing', 'Commencez par observer'), `<p>${c.t('Import this file before any code that writes cookies. In this mode, nothing is blocked or deleted.', 'Importez ce fichier avant tout code qui écrit des cookies. Dans ce mode, rien n’est bloqué ni supprimé.')}</p><pre class="code">${esc(`import { createCookieConsent } from "js-cookie-consent-auto-managed";
+
+createCookieConsent({
+  mode: "observe",
+  registry: [
+    { name: "_ga*", category: "analytics", vendor: "Google Analytics" },
+  ],
+  banner: { template: "card", privacyUrl: "${c.t('/privacy', '/confidentialite')}" },
+}).start();`)}</pre>`],
+      [c.t('Declare your cookies', 'Déclarez vos cookies'), `<p>${c.t('Browse your site: the console names each undeclared cookie. Add yours to <code>registry</code>.', 'Parcourez votre site : la console nomme chaque cookie non déclaré. Ajoutez les vôtres à <code>registry</code>.')}</p>`],
+      [c.t('Enforce the choices', 'Appliquez les choix'), `<p>${c.t('Remove <code>mode: "observe"</code>. From then on, anything undeclared or refused is blocked and deleted, including your own cookies if you forgot them.', 'Retirez <code>mode: "observe"</code>. Dès lors, tout ce qui n’est pas déclaré ou est refusé est bloqué et supprimé, y compris vos propres cookies si vous les avez oubliés.')}</p>`]])
+      + `<p class="lead">${c.t(`The <a href="${cc}#frameworks">README</a> has an example for each framework.`, `Le <a href="${cc}#frameworks">README</a>, en anglais, donne un exemple pour chaque framework.`)}</p>`)}
+${split('rules', c.t('Designed around GDPR and CNIL rules', 'Conçu autour des règles du RGPD et de la CNIL'), c.t('What the module does for each rule.', 'Ce que fait le module pour chaque règle.'), facts([
+      [c.t('Before the answer', 'Avant la réponse'), c.t('No cookie that needs consent is kept. Silence is a refusal', 'Aucun cookie soumis au consentement n’est conservé. Le silence vaut refus')],
+      [c.t('Refusing', 'Refuser'), c.t('One click, with a button identical to the one that accepts', 'Un clic, avec un bouton identique à celui qui accepte')],
+      [c.t('Remembering', 'Mémoriser'), c.t('The choice is kept in the browser for 182 days, then asked again', 'Le choix est conservé dans le navigateur pendant 182 jours, puis redemandé')],
+      [c.t('Proving', 'Prouver'), c.t('Each choice can also be sent to an address of your own site', 'Chaque choix peut aussi être envoyé à une adresse de votre propre site')]])
+      + `<div class="note"><h3>${c.t('A help, not a certificate', 'Une aide, pas une certification')}</h3><p>${c.t('Your declarations, your wording and your privacy policy remain your responsibility. A script cannot see <code>HttpOnly</code> cookies: the module has a server part for them, for Express and Connect.', 'Vos déclarations, vos textes et votre politique de confidentialité restent sous votre responsabilité. Un script ne voit pas les cookies <code>HttpOnly</code> : le module a une partie serveur pour eux, pour Express et Connect.')}</p></div>`)}
+${split('', c.t('Facts', 'L’essentiel'), '', facts([
+      ['Frameworks', c.t('React, Next.js, Vue, Nuxt, Svelte, Angular, Solid, Stimulus, Rails and plain HTML. The Salesforce components (LWC) have not been tried in a real org yet', 'React, Next.js, Vue, Nuxt, Svelte, Angular, Solid, Stimulus, Rails et HTML simple. Les composants Salesforce (LWC) n’ont pas encore été essayés dans une organisation réelle')],
+      [c.t('Languages', 'Langues'), c.t('English, French, German, Spanish and Italian', 'Français, anglais, allemand, espagnol et italien')],
+      [c.t('Weight', 'Poids'), c.t('Less than 20 kB compressed, with no other package to load', 'Moins de 20 Ko compressé, sans autre paquet à charger')],
+      ['Tests', c.t('Every line of code is covered, with tests in Chromium. Firefox, Safari and screen readers have not been tested yet', 'Chaque ligne de code est couverte, avec des tests dans Chromium. Firefox, Safari et les lecteurs d’écran n’ont pas encore été testés')],
+      [c.t('License', 'Licence'), `<a href="${cc}/blob/main/LICENSE">MIT</a>`]]))}`,
   });
 
   // --- KernelPulse --------------------------------------------------------------
@@ -313,7 +368,7 @@ ${split('', c.t('Space and size', 'Espace et taille'), '', three([
 <div class="ink black"><strong>${c.t('Feather black', 'Noir plume')}</strong><span>#0A0A0A<br>rgb(10 10 10)</span></div>
 <div class="ink white"><strong>${c.t('White', 'Blanc')}</strong><span>#FFFFFF<br>rgb(255 255 255)</span></div></div>
 <p class="lead">${c.t('On blue, write small text in black. White on this blue is only clear enough for large text and for the logo (contrast of 4.1 to 1).', 'Sur le bleu, écrivez les petits textes en noir. Le blanc sur ce bleu n’est assez lisible que pour les grands textes et pour le logo (contraste de 4,1 pour 1).')}</p></section>
-<section><h2>${c.t('One colour and one strip for each project', 'Une couleur et une frise par projet')}</h2><p class="lead">${c.t('Blue stays with jaycreation. Each project has its own colour, and a strip that shows what it does.', 'Le bleu reste à jaycreation. Chaque projet a sa couleur, et une frise qui montre ce qu’il fait.')}</p><div class="projects">${[['bilby', 'Bilby', '#D31B57', 'books'], ['deskscribe', 'DeskScribe', '#8445A6', 'talk'], ['toolset', 'Toolset', '#FFC91F', 'tape'], ['kernelpulse', 'KernelPulse', '#2DD4BF', 'beat'], ['ocria', 'OCRia-nano Desktop', '#3E2F8F', 'scan'], ['scoreboard', 'Krakathon scoreboard', '#FF9478', 'race']].map(([k, n, hex, s]) => `<a class="band paint" data-p="${k}" href="${c.url(k)}"><div class="in"><h3>${n}</h3><span>${hex}</span></div>${c.strip(s)}</a>`).join('')}</div></section>
+<section><h2>${c.t('One colour and one strip for each project', 'Une couleur et une frise par projet')}</h2><p class="lead">${c.t('Blue stays with jaycreation. Each project has its own colour, and a strip that shows what it does.', 'Le bleu reste à jaycreation. Chaque projet a sa couleur, et une frise qui montre ce qu’il fait.')}</p><div class="projects">${[['bilby', 'Bilby', '#D31B57', 'books'], ['deskscribe', 'DeskScribe', '#8445A6', 'talk'], ['toolset', 'Toolset', '#FFC91F', 'tape'], ['consent', 'JS cookie consent auto-managed', '#7A4420', 'cookies'], ['kernelpulse', 'KernelPulse', '#2DD4BF', 'beat'], ['ocria', 'OCRia-nano Desktop', '#3E2F8F', 'scan'], ['scoreboard', 'Krakathon scoreboard', '#FF9478', 'race']].map(([k, n, hex, s]) => `<a class="band paint" data-p="${k}" href="${c.url(k)}"><div class="in"><h3>${n}</h3><span>${hex}</span></div>${c.strip(s)}</a>`).join('')}</div></section>
 ${split('type', c.t('Two typefaces', 'Deux typographies'), c.t('Both are free, under the Open Font License.', 'Les deux sont libres, sous licence Open Font License.'), `<div class="faces"><div><img src="${c.asset('brand/logo-clair.svg')}" class="only-light" alt=""><img src="${c.asset('brand/logo-sombre.svg')}" class="only-dark" alt=""><h3>Inter</h3><p>${c.t('The name and the tagline in the logo. They are already drawn as shapes, so there is nothing to install.', 'Le nom et la baseline du logo. Ils sont déjà dessinés en formes : rien à installer.')}</p></div><div><div class="aa">Archivo</div><h3>Archivo</h3><p>${c.t('Titles and text on the websites. Wide and heavy for titles, regular for text.', 'Les titres et les textes des sites. Large et grasse pour les titres, normale pour les textes.')}</p></div></div>`)}
 ${split('', c.t('The words', 'Les mots'), '', facts([
       [c.t('Name', 'Nom'), c.t('jaycreation, in one word and lower case, even at the start of a sentence', 'jaycreation, en un mot et en minuscules, même en début de phrase')],

@@ -23,6 +23,15 @@ const talk = () => {
   return `<div class="strip talk">${long(96, `<g fill="#8445a6">${voice}</g><g fill="#1d1a4b">${text}</g>`)}</div>`;
 };
 
+/** JS cookie consent auto-managed: the accepted cookies stay whole, the refused ones leave an empty outline. */
+const cookies = () => {
+  const chips = [[-17, -9, 5], [-6, -21, 4], [-19, 7, 4], [-2, 3, 5.5], [15, 11, 4.5], [-6, 20, 4]];
+  const shape = 'M8-31A32 32 0 1 0 31 8A12 12 0 0 1 17-6A13 13 0 0 1 8-31z';
+  const kept = [1, 1, 0, 1, 0, 0, 1, 1, 1, 0];
+  let s = ''; for (let x = 50, n = 0; x < 5600; x += 92, n++) s += `<g transform="translate(${x} 48) rotate(${n * 47 % 360})">${kept[n % 10] ? `<path d="${shape}" fill="#d08a45"/><g fill="#4a2510">${chips.map(([cx, cy, r]) => `<circle cx="${cx}" cy="${cy}" r="${r}"/>`).join('')}</g>` : `<path d="${shape}" fill="none" stroke="#7a4420" stroke-width="3" stroke-dasharray="7 6"/>`}</g>`;
+  return `<div class="strip cookies">${long(96, s)}</div>`;
+};
+
 /** KernelPulse: a pulse. */
 const beat = () => {
   let d = 'M0 50'; for (let x = 60; x < 5600; x += 280) d += `H${x}l16-36 22 72 22-52 14 16`;
@@ -59,4 +68,4 @@ const feather = () => {
   return `<div class="strip feather">${long(96, `<rect width="5600" height="96" fill="#2f7de1"/><g fill="#0a0a0a">${s}</g>`)}</div>`;
 };
 
-export const STRIPS = { tape, talk, beat, scan, race, books, feather };
+export const STRIPS = { tape, talk, cookies, beat, scan, race, books, feather };
