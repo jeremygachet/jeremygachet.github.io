@@ -15,7 +15,8 @@ export function inline(s, link = (h) => h) {
 
 /** A command with its copy button; the script writes the button's words. */
 export const command = (c) => `<div class="cmd"><code>${esc(c)}</code><button type="button" data-copy></button></div>`;
-const code = (lang, body) => (lang === 'json' ? `<pre class="code">${esc(body)}</pre>` : body.split('\n').filter(Boolean).map(command).join(''));
+/** Files and data stay in one block; anything else is a list of commands to copy. */
+const code = (lang, body) => (['json', 'php', 'http', 'yaml', 'toml', 'conf'].includes(lang) ? `<pre class="code">${esc(body)}</pre>` : body.split('\n').filter(Boolean).map(command).join(''));
 const cells = (row) => row.trim().replace(/^\||\|$/g, '').split(/(?<!\\)\|/).map((c) => c.trim().replaceAll('\\|', '|'));
 
 export function markdown(text, link) {

@@ -163,6 +163,9 @@ dl dt:first-child{margin-top:0}
 dd>*+*{margin-top:8px}
 
 /* Long texts: the guide and the tool pages */
+.contents{padding-top:clamp(32px,4vw,52px)}
+.contents ul{list-style:none;display:flex;flex-wrap:wrap;gap:4px 26px}
+.contents a{display:block;padding-block:8px;font-weight:600}
 .prose>div>*+*{margin-top:16px}
 .prose>div>.cmd+.cmd{margin-top:8px}
 .prose>div>h3{margin-top:34px;font-size:20px}

@@ -1,5 +1,5 @@
 // The pages and their texts, in English and French side by side: t('English', 'Français').
-import { command, esc, sections } from './markdown.mjs';
+import { command, esc, sections, slug } from './markdown.mjs';
 
 const GH = 'https://github.com/jeremygachet';
 const spaces = (s) => s.replace(/ ([:;?!»%€])/g, '\u00a0$1').replace(/« /g, '«\u00a0');
@@ -27,7 +27,7 @@ const ruler = (c, line, on) => `${c.strip('tape', { link: true, on })}<div class
 /** The collapsible list of every tool, drawn from the same data as the Toolset page; `current` is marked. */
 const allTools = (c, families, current) => `<details class="all-tools wrap"><summary>${c.t(`All ${families.reduce((n, f) => n + f.tools.length, 0)} tools`, `Les ${families.reduce((n, f) => n + f.tools.length, 0)} outils`)}</summary>${families.map((f) => `<h3>${esc(f.title)}</h3><ul>${f.tools.map((x) => toolItem(c, x, { current: x.name === current })).join('')}</ul>`).join('')}</details>`;
 
-export function makePages({ FAMILIES, TOOLS, GUIDE, COUNT }) {
+export function makePages({ FAMILIES, TOOLS, GUIDE, COUNT, OBSERVABILITY }) {
   /** Every text goes through here, so that French spacing is right everywhere. */
   const w = (c) => ({ ...c, t: (en, fr) => (c.l === 'en' ? en : spaces(fr)) });
   const pages = [];
@@ -144,6 +144,8 @@ ${split('install', c.t('Install it with one command', 'Installez-le en une comma
   [c.t('Your files stay as they are', 'Vos fichiers restent intacts'), c.t('Toolset never replaces an existing file. Results go to a new one.', 'Toolset ne remplace jamais un fichier existant. Le résultat va dans un nouveau.')]])}<p class="lead">${c.t('Free and open source, under the <a href="https://github.com/jeremygachet/ai-toolset/blob/main/LICENSE">Apache 2.0 license</a>. The engines come from <a href="https://github.com/jellykitsite/jellykitsite.github.io">JellyKit</a>, under the MIT license.', 'Gratuit et libre, sous <a href="https://github.com/jeremygachet/ai-toolset/blob/main/LICENSE">licence Apache 2.0</a>. Les moteurs viennent de <a href="https://github.com/jellykitsite/jellykitsite.github.io">JellyKit</a>, sous licence MIT.')}</p></section>`,
   });
 
+  /** The sections of a guide, one under the other, each with its anchor. */
+  const guideSections = (c, list) => list.map((s) => `<section class="split prose" id="${slug(s.title)}"><h2>${c.inline(s.title)}</h2><div>${c.md(s.body)}</div></section>`).join('\n');
   const guideBody = (l) => sections(GUIDE[l].replace(/\n---\n\nToolset [\s\S]*$/, '\n')).filter((s) => !/^(Complete list|Liste complète)/.test(s.title));
   add({
     key: 'toolset-guide', paint: 'toolset', name: 'Toolset', parent: 'toolset', slug: { en: 'toolset/guide/', fr: 'toolset/guide/' },
@@ -151,7 +153,7 @@ ${split('install', c.t('Install it with one command', 'Installez-le en une comma
     desc: { en: 'Install, use and update Toolset in Claude Code, with examples for VAT, dates, CSV and PDF, the rules for your files, and answers to common questions.', fr: 'Installer, utiliser et mettre à jour Toolset dans Claude Code, avec des exemples (TVA, dates, CSV, PDF), les règles pour vos fichiers et les questions fréquentes.' },
     nav: toolsetNav('guide'),
     hero: (c) => hero(c.t('How to use Toolset', 'Comment utiliser Toolset'), c.t('Installation, daily use, examples and the rules that protect your files.', 'L’installation, l’usage au quotidien, des exemples et les règles qui protègent vos fichiers.'), ''),
-    main: (c) => guideBody(c.l).map((s) => `<section class="split prose" id="${c.md(`## ${s.title}`).match(/id="([^"]+)"/)[1]}"><h2>${c.inline(s.title)}</h2><div>${c.md(s.body)}</div></section>`).join('\n'),
+    main: (c) => guideSections(c, guideBody(c.l)),
   });
 
   TOOLS.en.forEach((en, i) => {
@@ -304,12 +306,13 @@ ${split('', c.t('Facts', 'L’essentiel'), '', facts([
 
   // --- Central Observability Connector --------------------------------------------
   const ob = `${GH}/central-observability-connector`, obZip = `${ob}/releases/latest/download/central-observability-connector.zip`, obRead = (c) => (c.l === 'fr' ? `${ob}/blob/main/README.fr.md` : `${ob}#readme`);
+  const obNav = (here) => ({ t, url }) => [[t('Features', 'Fonctions'), url('observability', 'features')], [t('Privacy', 'Vie privée'), url('observability', 'privacy')], [t('Install', 'Installer'), url('observability', 'install')], ['Guide', url('observability-guide'), here === 'guide'], ['GitHub', ob]];
   const obDesc = { en: 'A WordPress plugin that measures each request without personal data. A script on your own machine pulls the results into the monitoring tool you already use.', fr: 'Une extension WordPress qui mesure chaque requête sans donnée personnelle. Un script sur votre machine relève les résultats pour votre outil de supervision.' };
   add({
     key: 'observability', paint: 'observability', name: 'Central Observability Connector', slug: { en: 'central-observability-connector/', fr: 'central-observability-connector/' },
     title: { en: 'Central Observability Connector: monitoring for WordPress', fr: 'Central Observability Connector : superviser un site WordPress' }, desc: obDesc,
     data: app('Central Observability Connector', obDesc, 'WordPress 6.5', 'https://www.gnu.org/licenses/gpl-2.0.html'),
-    nav: (c) => [[c.t('Features', 'Fonctions'), '#features'], [c.t('Privacy', 'Vie privée'), '#privacy'], [c.t('Install', 'Installer'), '#install'], ['GitHub', ob]],
+    nav: obNav(),
     hero: (c) => hero(c.t('Monitor a WordPress site without an agent on its server', 'Supervisez un site WordPress sans agent sur son serveur'), c.t('On shared hosting, you cannot install a monitoring agent. This plugin measures the site from the inside, and a script on your machine collects the results for the tool you already use.', 'En hébergement mutualisé, impossible d’installer un agent de supervision. Cette extension mesure le site de l’intérieur, et un script sur votre machine relève les résultats pour l’outil que vous utilisez déjà.'),
       `<a class="btn" href="${obZip}">${c.t('Download the plugin', 'Télécharger l’extension')}</a><a href="#install">${c.t('See how to install it', 'Voir comment l’installer')}</a>`,
       `<div class="swap"><div class="ask"><h3>${c.t('A visitor opens', 'Un visiteur ouvre')}</h3><pre>/book/moby-dick/?email=ishmael@example.com</pre></div><div><h3>${c.t('The plugin records (shortened example)', 'L’extension enregistre (exemple abrégé)')}</h3><pre>{
@@ -352,7 +355,16 @@ ${split('', c.t('Facts', 'L’essentiel'), '', facts([
       [c.t('Status', 'État'), c.t('First version, 0.1.0. The plugin is not in the WordPress.org directory, so WordPress does not find it by search', 'Première version, 0.1.0. L’extension n’est pas dans l’annuaire WordPress.org : la recherche de WordPress ne la trouve pas')],
       [c.t('Languages', 'Langues'), c.t('English and French', 'Anglais et français')],
       [c.t('License', 'Licence'), `<a href="${ob}/blob/main/LICENSE">GPL-2.0-or-later</a>`]])
-      + `<p class="lead">${c.t(`The <a href="${obRead(c)}">README</a> has the options and all the known limits. Elasticsearch is a trademark of Elasticsearch B.V. This project is not affiliated with or endorsed by Elastic.`, `Le <a href="${obRead(c)}">README</a> décrit les options et les limites connues. Elasticsearch est une marque d’Elasticsearch B.V. Ce projet n’est ni affilié à Elastic, ni approuvé par cette société.`)}</p>`)}`,
+      + `<p class="lead">${c.t(`The <a href="${c.url('observability-guide')}">guide</a> covers the options, the data and the access. The <a href="${obRead(c)}">README</a> lists all the known limits. Elasticsearch is a trademark of Elasticsearch B.V. This project is not affiliated with or endorsed by Elastic.`, `Le <a href="${c.url('observability-guide')}">guide</a> détaille les options, les données et les accès. Le <a href="${obRead(c)}">README</a> décrit les limites connues. Elasticsearch est une marque d’Elasticsearch B.V. Ce projet n’est ni affilié à Elastic, ni approuvé par cette société.`)}</p>`)}`,
+  });
+
+  add({
+    key: 'observability-guide', paint: 'observability', name: 'Central Observability Connector', parent: 'observability', slug: { en: 'central-observability-connector/guide/', fr: 'central-observability-connector/guide/' },
+    title: { en: 'Central Observability Connector guide: install, connect, read', fr: 'Guide de Central Observability Connector : installer, relier, lire' },
+    desc: { en: 'Install the WordPress plugin, connect your monitoring tool, and see which data is recorded, what stays out, who has access and what to do if a reading fails.', fr: 'Installer l’extension WordPress, relier votre outil de supervision, savoir ce qui est enregistré ou exclu, qui y a accès et que faire si une lecture échoue.' },
+    nav: obNav('guide'),
+    hero: (c) => hero(c.t('How to use Central Observability Connector', 'Comment utiliser Central Observability Connector'), c.t('Installation, connection to your monitoring tool, recorded data, access and troubleshooting, for version 0.1.0.', 'L’installation, la connexion à votre outil de supervision, les données enregistrées, les accès et le dépannage, pour la version 0.1.0.'), ''),
+    main: (c) => `<nav class="contents" aria-label="${c.t('On this page', 'Sur cette page')}"><ul>${sections(`\n${OBSERVABILITY[c.l]}`).map((s) => `<li><a href="#${slug(s.title)}">${esc(s.title)}</a></li>`).join('')}</ul></nav>\n${guideSections(c, sections(`\n${OBSERVABILITY[c.l]}`))}`,
   });
 
   // --- Krakathon scoreboard -------------------------------------------------------

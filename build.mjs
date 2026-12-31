@@ -61,8 +61,11 @@ const stepFields = (l, name) => {
 };
 const STEPS = Object.fromEntries(LANGS.map((l) => [l, Object.fromEntries(ENTRIES.transform_csv.fields.steps.items.properties.operation.enum.map((name) => [name, stepFields(l, name)]))]));
 
+/** The guide of Central Observability Connector. */
+const OBSERVABILITY = Object.fromEntries(LANGS.map((l) => [l, read(path.join(ROOT, `guides/observability.${l}.md`))]));
+
 // --- Pages ---------------------------------------------------------------------
-const pages = makePages({ FAMILIES, TOOLS, GUIDE, COUNT });
+const pages = makePages({ FAMILIES, TOOLS, GUIDE, COUNT, OBSERVABILITY });
 const byKey = new Map(pages.map((p) => [p.key, p]));
 const dir = (p, l) => (l === 'fr' ? 'fr/' : '') + p.slug[l];
 

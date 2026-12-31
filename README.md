@@ -13,6 +13,7 @@ English at the root, French in `fr/`. The site is plain HTML in `docs/`, made by
 |---|---|
 | `content.mjs` | The texts, in both languages side by side: `t('English', 'Français')` |
 | `assets/kit.css` | The design. A project sets its colour in the first lines |
+| `guides/` | The guide of Central Observability Connector, one Markdown file for each language |
 | `strips.mjs` | The drawn strip of each project |
 | `assets/brand/` | The official logo and its versions |
 | `build.mjs` | Page frame, language links, sitemap, `llms.txt`, copy of the Try it program |
