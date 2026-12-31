@@ -86,4 +86,4 @@
 }
 
 // Metabar: the menu is open in the HTML (works without JavaScript); on a narrow screen it starts closed, and follows a resize or a rotation
-{ const phone = matchMedia('(max-width: 1059px)'), menu = document.querySelector('.metabar .menu'), sync = () => menu && (menu.open = !phone.matches); sync(); phone.addEventListener('change', sync); }
+{ const phone = matchMedia('(max-width: 1159px)'), menu = document.querySelector('.metabar .menu'), sync = () => menu && (menu.open = !phone.matches); sync(); phone.addEventListener('change', sync); }
