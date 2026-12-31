@@ -3,10 +3,13 @@
 Tout se fait dans l’administration de WordPress, avec un compte administrateur.
 
 1. **Téléchargez l’extension**
+
    Récupérez [central-observability-connector.zip](https://github.com/jeremygachet/central-observability-connector/releases/latest/download/central-observability-connector.zip), sans le décompresser. Le bouton vert « Code » de GitHub donne le code source, qui est autre chose : ne l’installez pas.
 2. **Ajoutez-la à WordPress**
+
    Ouvrez la page d’ajout du menu Extensions, puis cliquez sur Téléverser une extension. Choisissez le zip, installez l’extension, puis activez-la.
 3. **Vérifiez qu’elle enregistre**
+
    Ouvrez Réglages, puis Observabilité. La ligne « Événements enregistrés » indique combien d’événements attendent.
 
 Pour mettre à jour, faites de même avec le nouveau zip et choisissez de remplacer la version actuelle. Les réglages et les mesures sont conservés.
@@ -38,6 +41,7 @@ Le site ne se connecte jamais à votre machine. Un script, le collecteur, lit le
 
    Le jeton est le secret qui ouvre l’accès aux événements. Il reste dans ce fichier, sur votre machine. La commande affiche son empreinte, qui n’est pas un secret.
 3. **Collez l’empreinte dans WordPress**
+
    Dans Réglages, Observabilité, collez les 64 caractères dans « Empreinte » et enregistrez. « Accès du collecteur » passe à « Autorisé ».
 4. **Lancez le collecteur**
 

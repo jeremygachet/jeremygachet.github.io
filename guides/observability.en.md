@@ -3,10 +3,13 @@
 Everything happens in the WordPress administration, with an administrator account.
 
 1. **Download the plugin**
+
    Get [central-observability-connector.zip](https://github.com/jeremygachet/central-observability-connector/releases/latest/download/central-observability-connector.zip) and do not unzip it. The green "Code" button of GitHub gives the source code, which is something else: do not install it.
 2. **Add it to WordPress**
+
    Open Plugins, choose Add Plugin ("Add New Plugin" in older versions), then Upload Plugin. Choose the zip, click Install Now, then Activate Plugin.
 3. **Check that it records**
+
    Open Settings, then Observability. The "Events stored" line shows how many events are waiting.
 
 To update, do the same with the new zip and choose "Replace current with uploaded". Settings and measurements are kept.
@@ -38,6 +41,7 @@ The site never connects to your machine. A script, the collector, reads the site
 
    The token is the secret that opens access to the events. It stays in this file, on your machine. The command prints its fingerprint, which is not a secret.
 3. **Paste the fingerprint into WordPress**
+
    In Settings, Observability, paste the 64 characters into "Fingerprint" and save. "Collector access" becomes "Authorised".
 4. **Start the collector**
 
