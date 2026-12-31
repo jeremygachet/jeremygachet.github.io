@@ -203,7 +203,7 @@ ${ccLook(c, 'paper', c.t('a school notebook, for stories and children’s sites'
 ${ccLook(c, 'arcade', c.t('pixel corners, for games', 'des angles en pixels, pour les jeux'))}
 </div></section>
 ${split('install', c.t('Install it', 'Installez-le'), c.t('You need Node.js 18.19 or later. The module is not on npm yet: this command takes it from GitHub.', 'Il faut Node.js 18.19 ou plus récent. Le module n’est pas encore sur npm : cette commande le récupère sur GitHub.'), steps([
-      [c.t('Add the module', 'Ajoutez le module'), cmds('npm install github:jeremygachet/js-cookie-consent-auto-managed')],
+      [c.t('Add the module', 'Ajoutez le module'), cmds('npm install github:jeremygachet/js-cookie-consent-auto-managed#v1.0')],
       [c.t('Start by observing', 'Commencez par observer'), `<p>${c.t('Import this file before any code that writes cookies. In this mode, nothing is blocked or deleted.', 'Importez ce fichier avant tout code qui écrit des cookies. Dans ce mode, rien n’est bloqué ni supprimé.')}</p><pre class="code">${esc(`import { createCookieConsent } from "js-cookie-consent-auto-managed";
 
 createCookieConsent({
