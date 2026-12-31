@@ -44,10 +44,19 @@ const race = () => {
   return `<div class="strip race">${long(96, `${boats}<path d="${wave}V96H0z" fill="#0d3b4a"/><path d="${wave}" fill="none" stroke="#fff" stroke-width="4"/>`)}</div>`;
 };
 
+/** Bilby: open books under the stars and the moon. */
+const books = () => {
+  const book = (x, cover) => `<g transform="translate(${x} 0)"><path d="M-48 30q24-9 48 5q24-14 48-5v44q-24-9-48 5q-24-14-48-5z" fill="${cover}"/><path d="M-41 26q22-7 39 7v40q-18-13-39-7zM41 26q-22-7-39 7v40q18-13 39-7z" fill="#fff"/></g>`;
+  const star = (x, y, size) => `<path transform="translate(${x} ${y}) scale(${size})" d="M0-10l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#fbc514"/>`;
+  let s = '';
+  for (let x = 0; x < 5600; x += 560) s += book(x + 80, '#2f9be9') + star(x + 190, 34, 1.3) + star(x + 222, 66, .7) + book(x + 340, '#d31b57') + `<path transform="translate(${x + 470} 48)" d="M0-20a20 20 0 1 0 20 20a15 15 0 0 1-20-20z" fill="#fbc514"/>` + star(x + 530, 28, .8);
+  return `<div class="strip books">${long(96, `<rect width="5600" height="96" fill="#1b2a4e"/>${s}`)}</div>`;
+};
+
 /** jaycreation: the bars of the feather. */
 const feather = () => {
   let s = ''; for (let x = -120; x < 5600; x += 84) s += `<path d="M${x} 0h36l84 96h-36z"/>`;
   return `<div class="strip feather">${long(96, `<rect width="5600" height="96" fill="#2f7de1"/><g fill="#0a0a0a">${s}</g>`)}</div>`;
 };
 
-export const STRIPS = { tape, talk, beat, scan, race, feather };
+export const STRIPS = { tape, talk, beat, scan, race, books, feather };
