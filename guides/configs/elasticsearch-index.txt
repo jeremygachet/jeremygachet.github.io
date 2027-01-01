@@ -1,0 +1,13 @@
+PUT wordpress-events
+{
+  "mappings": {
+    "dynamic_templates": [
+      { "messages": { "match": ["*_message"], "mapping": { "type": "text" } } },
+      { "durations": { "match": ["*_ms", "memory_peak_mb"], "mapping": { "type": "double" } } },
+      { "texts": { "match_mapping_type": "string", "mapping": { "type": "keyword", "ignore_above": 1024 } } }
+    ],
+    "properties": {
+      "@timestamp": { "type": "date" }
+    }
+  }
+}

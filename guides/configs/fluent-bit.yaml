@@ -1,0 +1,29 @@
+service:
+  flush: 5
+  storage.path: /var/lib/fluent-bit/buffer
+parsers:
+  - name: centobs
+    format: json
+    time_key: "@timestamp"
+    time_format: "%Y-%m-%dT%H:%M:%S.%LZ"
+pipeline:
+  inputs:
+    - name: tail
+      tag: centobs
+      path: /var/lib/centobs/*.ndjson,/var/lib/centobs/*.ndjson.1
+      parser: centobs
+      read_from_head: true
+      storage.type: filesystem
+      db: /var/lib/fluent-bit/centobs.db
+  outputs:
+    - name: es
+      match: centobs
+      host: elasticsearch.example.com
+      port: 9200
+      tls: on
+      index: wordpress-events
+      suppress_type_name: on
+      write_operation: create
+      generate_id: on
+      buffer_size: 10M
+      retry_limit: no_limits

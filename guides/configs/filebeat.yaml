@@ -1,0 +1,15 @@
+filebeat.inputs:
+  - type: filestream
+    id: wordpress-events
+    paths: [/var/lib/centobs/*.ndjson, /var/lib/centobs/*.ndjson.1]
+    parsers:
+      - ndjson: { target: "", overwrite_keys: true, add_error_key: true }
+processors:
+  - fingerprint:
+      fields: [site, event_id]
+      target_field: "@metadata._id"
+output.elasticsearch:
+  hosts: ["https://elasticsearch.example.com:9200"]
+  index: wordpress-events
+  op_type: create
+setup.template.enabled: false

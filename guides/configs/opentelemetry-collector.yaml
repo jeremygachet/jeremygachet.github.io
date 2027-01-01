@@ -1,0 +1,26 @@
+receivers:
+  otlp_json_file:
+    include: [/var/lib/centobs/*.jsonl, /var/lib/centobs/*.jsonl.1]
+    start_at: beginning
+    force_flush_period: 0s
+    storage: file_storage
+    include_file_name: false
+exporters:
+  otlp_http:
+    endpoint: https://otlp.example.com
+    headers:
+      Authorization: "Bearer ${env:OTLP_TOKEN}"
+    retry_on_failure:
+      max_elapsed_time: 0s
+    sending_queue:
+      storage: file_storage
+      block_on_overflow: true
+extensions:
+  file_storage:
+    directory: /var/lib/otelcol/offsets
+service:
+  extensions: [file_storage]
+  pipelines:
+    logs:
+      receivers: [otlp_json_file]
+      exporters: [otlp_http]

@@ -1,0 +1,22 @@
+data_dir: /var/lib/vector
+sources:
+  centobs:
+    type: file
+    include: [/var/lib/centobs/*.ndjson, /var/lib/centobs/*.ndjson.1]
+transforms:
+  events:
+    type: remap
+    inputs: [centobs]
+    drop_on_error: true
+    source: |
+      . = object!(parse_json!(string!(.message)))
+      .id = sha2(string!(.site) + "/" + string!(.event_id))
+sinks:
+  elasticsearch:
+    type: elasticsearch
+    inputs: [events]
+    endpoints: ["https://elasticsearch.example.com:9200"]
+    bulk: { action: create, index: wordpress-events }
+    id_key: id
+    encoding: { except_fields: [id] }
+    acknowledgements: { enabled: true }

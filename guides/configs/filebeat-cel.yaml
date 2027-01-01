@@ -1,0 +1,61 @@
+filebeat.inputs:
+  - type: cel
+    id: wordpress-example.com
+    interval: 1m
+    resource.url: https://example.com/wp-json/central-observability-connector/v1/events?
+    resource.timeout: 120s
+    resource.redirect.follow: false
+    secret_state:
+      token: ${CENTOBS_TOKEN}
+    program: |
+      state.?cursor.orValue({"stream": "", "after": "0", "checkpoint": "0"}).as(position,
+        request("GET", state.url + {
+          "stream": [position.stream],
+          "after": [position.after],
+          "checkpoint": [position.checkpoint],
+          "limit": ["1000"],
+        }.format_query()).with({
+          "Header": {"X-Centobs-Token": [state.secret.token]},
+        }).do_request().as(answer,
+          answer.StatusCode != 200 || !("X-Centobs-Count" in answer.Header) ?
+            state.with({
+              "events": {"error": {"message": "refused, or not from the plugin: status " + string(answer.StatusCode)}},
+              "want_more": false,
+            })
+          :
+            answer.Body.decode_json_stream().as(events,
+              string(size(events)) != answer.Header["X-Centobs-Count"][0] ?
+                state.with({"events": {"error": {"message": "cut answer"}}, "want_more": false})
+              :
+                state.with({
+                  "events": events.map(e, {"message": e.drop("@metadata").encode_json()}),
+                  "cursor": {
+                    "stream": answer.Header["X-Centobs-Stream"][0],
+                    "after": answer.Header["X-Centobs-Cursor"][0],
+                    "checkpoint": answer.Header["X-Centobs-Checkpoint"][0],
+                  },
+                  "want_more": answer.Header["X-Centobs-More"][0] == "1",
+                })
+            )
+        )
+      )
+processors:
+  - drop_event:
+      when.has_fields: [error.message]
+  - decode_json_fields:
+      fields: [message]
+      target: ""
+      overwrite_keys: true
+  - drop_fields:
+      fields: [message]
+  - add_fields:
+      target: ""
+      fields: { site: example.com }
+  - fingerprint:
+      fields: [site, event_id]
+      target_field: "@metadata._id"
+output.elasticsearch:
+  hosts: ["https://elasticsearch.example.com:9200"]
+  index: wordpress-events
+  op_type: create
+setup.template.enabled: false

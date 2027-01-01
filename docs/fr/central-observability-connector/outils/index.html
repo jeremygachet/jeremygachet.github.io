@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Les événements WordPress dans Logstash, OpenTelemetry et d’autres outils</title>
+<meta name="description" content="Des configurations pour lire les événements de Central Observability Connector avec OpenTelemetry, Filebeat, Logstash, Vector, Fluent Bit, Grafana Alloy ou curl.">
+<link rel="canonical" href="https://jeremygachet.github.io/fr/central-observability-connector/outils/">
+<link rel="alternate" hreflang="en" href="https://jeremygachet.github.io/central-observability-connector/tools/">
+<link rel="alternate" hreflang="fr" href="https://jeremygachet.github.io/fr/central-observability-connector/outils/">
+<link rel="alternate" hreflang="x-default" href="https://jeremygachet.github.io/central-observability-connector/tools/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="jaycreation">
+<meta property="og:title" content="Les événements WordPress dans Logstash, OpenTelemetry et d’autres outils">
+<meta property="og:description" content="Des configurations pour lire les événements de Central Observability Connector avec OpenTelemetry, Filebeat, Logstash, Vector, Fluent Bit, Grafana Alloy ou curl.">
+<meta property="og:url" content="https://jeremygachet.github.io/fr/central-observability-connector/outils/">
+<meta property="og:image" content="https://jeremygachet.github.io/assets/brand/image-partage-1280x640.png">
+<meta property="og:locale" content="fr_FR">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../../assets/brand/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../../assets/brand/favicon-180.png">
+<link rel="preload" href="../../../assets/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../assets/kit.css">
+</head>
+<body data-p="observability">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="jay-mark" viewBox="49.5 62 918.0 1292.5"><path style="fill:var(--jay-blue)" d="M672.1 440.6C712.2 357.1 763.2 269.7 817.9 207.5C834.8 188.3 888.9 104.2 923.5 64.0C807.7 65.2 675.5 143.6 614.4 199.0C558.2 250.1 504.7 321.2 460.4 397.2L617.3 569.3C625.3 547.7 634.7 524.2 645.2 499.7L520.5 339.1L573.3 317.3ZM433.7 445.7C420.4 471.1 408.4 496.7 397.6 521.9L567.7 715.7C576.9 687.2 586.2 659.0 595.1 632.7ZM375.5 578.6C369.8 594.8 364.7 610.8 360.4 626.2C357.0 638.5 353.5 650.9 350.2 663.3L521.4 864.4C529.3 838.3 538.1 809.6 547.4 780.0ZM334.3 729.5C325.3 772.2 320.1 813.6 323.1 849.6C327.6 905.1 347.8 953.6 378.6 993.2C404.7 1026.7 427.7 1077.6 426.2 1115.7C456.1 1063.7 487.8 976.8 501.6 930.2C501.8 929.5 502.0 928.8 502.2 928.0Z"/><path style="fill:var(--jay-bar)" d="M573.3 317.3L520.5 339.1L645.2 499.7C653.5 480.5 662.5 460.7 672.1 440.6ZM460.4 397.2C451.0 413.2 442.1 429.4 433.7 445.7L595.1 632.7C602.8 609.9 610.3 588.6 617.2 569.7C617.2 569.6 617.3 569.5 617.3 569.3ZM397.6 521.9C389.4 541.1 382.0 560.1 375.5 578.6L547.4 780.0C554.0 758.8 560.9 737.1 567.7 715.7ZM350.2 663.3C344.3 685.4 338.8 707.7 334.3 729.5L502.2 928.0C507.6 909.9 514.1 888.3 521.4 864.4Z"/><path fill="currentColor" d="M925.9 63.4C951.4 108.2 965.3 184.8 967.3 245.0C969.4 306.0 949.6 394.2 904.2 433.9C865.9 467.4 806.0 511.4 764.9 527.5C810.2 527.2 863.1 502.6 910.8 484.4C873.7 579.6 833.7 700.8 822.4 770.4C813.1 828.1 775.2 876.7 734.4 905.3C699.5 929.7 653.1 948.0 627.7 957.8C672.0 958.9 730.6 945.4 770.6 925.8C749.0 983.9 688.5 1039.5 648.3 1060.5C609.7 1080.6 572.4 1089.1 555.7 1108.3C542.4 1123.6 499.4 1218.3 467.0 1256.3C422.2 1308.7 352.3 1352.6 271.1 1354.7C164.3 1357.5 47.6 1271.5 48.9 1144.1C49.1 1121.2 55.6 1078.7 68.3 1059.0C75.8 1047.3 85.8 1038.4 101.6 1038.2C116.0 1038.0 140.0 1057.1 135.3 1076.5C130.9 1094.7 120.2 1113.0 119.7 1142.3C118.5 1223.1 186.5 1287.9 268.3 1285.0C357.0 1281.9 415.5 1214.0 454.1 1155.4C486.5 1106.0 560.8 901.4 587.9 789.3C613.7 682.2 671.1 532.5 708.2 432.8C741.3 344.1 873.6 105.3 925.9 63.4Z"/></symbol><symbol id="jay-logo" viewBox="1037.0 749.0 500.0 157.0"><g transform="translate(1030.99 741.47) scale(0.12147)"><path style="fill:var(--jay-blue)" d="M672.1 440.6C712.2 357.1 763.2 269.7 817.9 207.5C834.8 188.3 888.9 104.2 923.5 64.0C807.7 65.2 675.5 143.6 614.4 199.0C558.2 250.1 504.7 321.2 460.4 397.2L617.3 569.3C625.3 547.7 634.7 524.2 645.2 499.7L520.5 339.1L573.3 317.3ZM433.7 445.7C420.4 471.1 408.4 496.7 397.6 521.9L567.7 715.7C576.9 687.2 586.2 659.0 595.1 632.7ZM375.5 578.6C369.8 594.8 364.7 610.8 360.4 626.2C357.0 638.5 353.5 650.9 350.2 663.3L521.4 864.4C529.3 838.3 538.1 809.6 547.4 780.0ZM334.3 729.5C325.3 772.2 320.1 813.6 323.1 849.6C327.6 905.1 347.8 953.6 378.6 993.2C404.7 1026.7 427.7 1077.6 426.2 1115.7C456.1 1063.7 487.8 976.8 501.6 930.2C501.8 929.5 502.0 928.8 502.2 928.0Z"/><path style="fill:var(--jay-bar)" d="M573.3 317.3L520.5 339.1L645.2 499.7C653.5 480.5 662.5 460.7 672.1 440.6ZM460.4 397.2C451.0 413.2 442.1 429.4 433.7 445.7L595.1 632.7C602.8 609.9 610.3 588.6 617.2 569.7C617.2 569.6 617.3 569.5 617.3 569.3ZM397.6 521.9C389.4 541.1 382.0 560.1 375.5 578.6L547.4 780.0C554.0 758.8 560.9 737.1 567.7 715.7ZM350.2 663.3C344.3 685.4 338.8 707.7 334.3 729.5L502.2 928.0C507.6 909.9 514.1 888.3 521.4 864.4Z"/><path fill="currentColor" d="M925.9 63.4C951.4 108.2 965.3 184.8 967.3 245.0C969.4 306.0 949.6 394.2 904.2 433.9C865.9 467.4 806.0 511.4 764.9 527.5C810.2 527.2 863.1 502.6 910.8 484.4C873.7 579.6 833.7 700.8 822.4 770.4C813.1 828.1 775.2 876.7 734.4 905.3C699.5 929.7 653.1 948.0 627.7 957.8C672.0 958.9 730.6 945.4 770.6 925.8C749.0 983.9 688.5 1039.5 648.3 1060.5C609.7 1080.6 572.4 1089.1 555.7 1108.3C542.4 1123.6 499.4 1218.3 467.0 1256.3C422.2 1308.7 352.3 1352.6 271.1 1354.7C164.3 1357.5 47.6 1271.5 48.9 1144.1C49.1 1121.2 55.6 1078.7 68.3 1059.0C75.8 1047.3 85.8 1038.4 101.6 1038.2C116.0 1038.0 140.0 1057.1 135.3 1076.5C130.9 1094.7 120.2 1113.0 119.7 1142.3C118.5 1223.1 186.5 1287.9 268.3 1285.0C357.0 1281.9 415.5 1214.0 454.1 1155.4C486.5 1106.0 560.8 901.4 587.9 789.3C613.7 682.2 671.1 532.5 708.2 432.8C741.3 344.1 873.6 105.3 925.9 63.4Z"/></g><g transform="translate(1163.70 848.02) scale(0.03600)" fill="currentColor"><path transform="translate(-7)" d="M111 -1056H374V103Q374 200 336 271Q297 342 223 380Q148 418 38 418H-68V206H-4Q56 206 84 174Q111 143 111 73ZM242 -1207Q175 -1207 131 -1249Q86 -1291 86 -1354Q86 -1417 131 -1459Q175 -1500 241 -1500Q308 -1500 353 -1459Q397 -1417 397 -1354Q397 -1291 353 -1249Q308 -1207 242 -1207Z"/><path transform="translate(490)" d="M519 22Q381 22 278 -47Q175 -117 118 -240Q61 -364 61 -529Q61 -691 119 -815Q176 -939 279 -1008Q382 -1078 517 -1078Q586 -1078 646 -1059Q706 -1040 754 -1003Q802 -966 835 -910H838V-1056H1096V0H838V-158H836Q803 -99 755 -59Q707 -19 648 2Q588 22 519 22ZM582 -197Q663 -197 723 -238Q783 -279 816 -354Q848 -428 848 -529Q848 -630 816 -704Q783 -779 723 -820Q663 -861 582 -861Q506 -861 449 -822Q391 -783 359 -710Q327 -636 327 -529Q327 -422 359 -348Q391 -274 449 -235Q506 -197 582 -197Z"/><path transform="translate(1687)" d="M131 418 131 206H258Q292 206 316 194Q339 182 356 157Q373 132 387 90L424 -5L16 -1056H294L484 -513Q514 -424 542 -335Q569 -246 595 -157H522Q547 -246 575 -335Q603 -425 633 -513L822 -1056H1097L626 171Q594 255 549 310Q503 364 442 391Q382 418 303 418Q261 418 217 418Q173 418 131 418Z"/><path transform="translate(2737)" d="M581 24Q426 24 309 -46Q192 -116 127 -240Q61 -364 61 -527Q61 -690 127 -815Q192 -940 309 -1010Q426 -1080 581 -1080Q682 -1080 767 -1050Q852 -1020 916 -966Q980 -911 1018 -837Q1057 -763 1065 -674L808 -674Q801 -716 784 -751Q766 -785 737 -810Q709 -835 671 -849Q633 -863 585 -863Q504 -863 447 -822Q389 -780 358 -705Q327 -630 327 -527Q327 -425 358 -350Q389 -275 446 -234Q504 -193 585 -193Q633 -193 670 -207Q708 -220 735 -245Q762 -270 780 -305Q798 -341 806 -384L1065 -384Q1058 -296 1020 -221Q982 -147 918 -92Q854 -37 768 -6Q683 24 581 24Z"/><path transform="translate(3835)" d="M110 0V-1056H363V-879H367Q396 -972 458 -1019Q520 -1066 623 -1066Q648 -1066 669 -1064Q691 -1063 706 -1062V-831Q692 -833 657 -836Q623 -838 585 -838Q526 -838 477 -811Q429 -784 401 -729Q373 -674 373 -592V0Z"/><path transform="translate(4564)" d="M580 24Q422 24 305 -47Q188 -118 125 -242Q61 -367 61 -527Q61 -688 127 -813Q192 -938 306 -1009Q421 -1080 570 -1080Q685 -1080 778 -1040Q872 -1000 939 -927Q1007 -854 1043 -753Q1079 -653 1079 -531V-460H163V-638H949L831 -591Q831 -678 800 -742Q768 -805 711 -839Q654 -874 574 -874Q496 -874 439 -839Q381 -805 350 -742Q319 -678 319 -591V-477Q319 -389 350 -322Q381 -255 441 -217Q502 -180 587 -180Q649 -180 697 -199Q745 -217 777 -250Q809 -284 823 -328L1067 -328Q1047 -224 979 -145Q911 -66 808 -21Q705 24 580 24Z"/><path transform="translate(5691)" d="M519 22Q381 22 278 -47Q175 -117 118 -240Q61 -364 61 -529Q61 -691 119 -815Q176 -939 279 -1008Q382 -1078 517 -1078Q586 -1078 646 -1059Q706 -1040 754 -1003Q802 -966 835 -910H838V-1056H1096V0H838V-158H836Q803 -99 755 -59Q707 -19 648 2Q588 22 519 22ZM582 -197Q663 -197 723 -238Q783 -279 816 -354Q848 -428 848 -529Q848 -630 816 -704Q783 -779 723 -820Q663 -861 582 -861Q506 -861 449 -822Q391 -783 359 -710Q327 -636 327 -529Q327 -422 359 -348Q391 -274 449 -235Q506 -197 582 -197Z"/><path transform="translate(6882)" d="M680 -1056V-846H17V-1056ZM201 -1344H464V-309Q464 -253 487 -232Q509 -210 570 -210Q595 -210 628 -210Q660 -210 680 -210V0Q653 0 610 0Q566 0 523 0Q358 0 279 -66Q201 -132 201 -270Z"/><path transform="translate(7624)" d="M110 0V-1056H373V0ZM241 -1207Q174 -1207 130 -1249Q86 -1291 86 -1354Q86 -1417 130 -1459Q174 -1500 241 -1500Q307 -1500 352 -1459Q396 -1417 396 -1354Q396 -1291 352 -1249Q307 -1207 241 -1207Z"/><path transform="translate(8128)" d="M586 24Q430 24 312 -45Q193 -115 127 -239Q61 -363 61 -527Q61 -692 127 -816Q193 -940 312 -1010Q430 -1080 586 -1080Q743 -1080 861 -1010Q979 -940 1045 -816Q1111 -692 1111 -527Q1111 -363 1045 -239Q979 -115 861 -45Q743 24 586 24ZM586 -194Q665 -194 723 -234Q781 -274 813 -349Q845 -424 845 -527Q845 -631 813 -706Q781 -781 723 -821Q665 -862 586 -862Q508 -862 450 -822Q391 -781 359 -706Q327 -631 327 -527Q327 -423 359 -349Q391 -274 450 -234Q508 -194 586 -194Z"/><path transform="translate(9299)" d="M373 -595V0H110V-1056H369L369 -786H319Q370 -927 462 -1002Q555 -1078 694 -1078Q806 -1078 890 -1030Q974 -981 1022 -888Q1069 -795 1069 -660V0H806V-616Q806 -730 752 -789Q697 -848 598 -848Q533 -848 482 -821Q431 -795 402 -739Q373 -683 373 -595Z"/></g></symbol></svg>
+<a class="skip" href="#main">Aller au contenu</a>
+<nav class="metabar" aria-label="jaycreation"><div class="wrap"><a class="logo" href="../../"><svg aria-hidden="true"><use href="#jay-mark"/></svg><span>jaycreation</span></a>
+<details class="menu" open><summary>Menu</summary><ul><li><a href="../../">Accueil</a></li><li><a href="../../bilby/">Bilby</a></li><li><a href="../../deskscribe/">DeskScribe</a></li><li><a href="../../toolset/">Toolset</a></li><li><a href="../../js-cookie-consent-auto-managed/">Cookies</a></li><li><a href="../../kernelpulse/">KernelPulse</a></li><li><a href="../../ocria-nano-desktop/">OCRia-nano</a></li><li><a href="../" aria-current="page">Observabilité</a></li><li><a href="../../krakathon-scoreboard/">Scoreboard</a></li><li><a href="../../marque/">Marque</a></li></ul></details>
+<a class="contact" href="https://www.linkedin.com/in/jeremy-gachet/" target="_blank" rel="me noopener">Contact<span aria-hidden="true"> ↗</span><span class="sr"> (LinkedIn, s’ouvre dans un nouvel onglet)</span></a></div></nav>
+<header class="paint"><div class="wrap">
+<nav class="nav" aria-label="Central Observability Connector"><a class="name" href="../">Central Observability Connector</a><a href="../#features">Fonctions</a><a href="../#privacy">Vie privée</a><a href="../#install">Installer</a><a href="../guide/">Guide</a><a href="./" aria-current="page">Outils</a><a href="https://github.com/jeremygachet/central-observability-connector">GitHub</a><a href="../../../central-observability-connector/tools/" lang="en" hreflang="en">English</a></nav>
+<div class="hero solo"><div><h1>Logstash, OpenTelemetry et autres outils</h1><p>Une configuration à copier pour chaque outil, et ce qu’il faut savoir avant de choisir.</p></div></div>
+</div></header>
+<main id="main" class="wrap">
+<nav class="contents" aria-label="Sur cette page"><ul><li><a href="#choisir-un-outil">Choisir un outil</a></li><li><a href="#lire-le-fichier-du-collecteur">Lire le fichier du collecteur</a></li><li><a href="#appeler-ladresse-de-lextension">Appeler l’adresse de l’extension</a></li><li><a href="#les-outils-qui-ne-conviennent-pas">Les outils qui ne conviennent pas</a></li></ul></nav>
+<section class="split prose" id="choisir-un-outil"><h2>Choisir un outil</h2><div><p>Il y a deux façons d’amener les événements de votre site dans votre supervision.</p>
+<ul><li><strong>Lire le fichier du collecteur.</strong> C’est la voie conseillée. Le collecteur retient sa position, refuse une réponse coupée et contrôle chaque champ. Votre outil lit seulement un fichier sur votre machine.</li><li><strong>Appeler l’adresse de l’extension.</strong> Un programme de moins, mais votre outil doit alors faire ce travail lui-même, et la plupart ne le peuvent pas.</li></ul>
+<table class="stack c4"><thead><tr><th>Outil</th><th>Méthode</th><th>Reprend après un redémarrage</th><th>Événements répétés</th></tr></thead><tbody><tr><th scope="row"><a href="#opentelemetry-collector">OpenTelemetry Collector</a></th><td data-th="Méthode">Fichier</td><td data-th="Reprend après un redémarrage">Oui</td><td data-th="Événements répétés">Reconnus par <code>log.record.uid</code></td></tr><tr><th scope="row"><a href="#filebeat">Filebeat</a>, <a href="#logstash">Logstash</a>, <a href="#vector">Vector</a>, <a href="#fluent-bit">Fluent Bit</a></th><td data-th="Méthode">Fichier</td><td data-th="Reprend après un redémarrage">Oui</td><td data-th="Événements répétés">Refusés grâce à leur identifiant</td></tr><tr><th scope="row"><a href="#grafana-alloy-et-loki">Grafana Alloy et Loki</a></th><td data-th="Méthode">Fichier</td><td data-th="Reprend après un redémarrage">Oui, sauf dans deux cas</td><td data-th="Événements répétés">Enregistrés deux fois</td></tr><tr><th scope="row"><a href="#filebeat-avec-cel">Filebeat avec cel</a></th><td data-th="Méthode">Adresse</td><td data-th="Reprend après un redémarrage">Oui</td><td data-th="Événements répétés">Refusés grâce à leur identifiant</td></tr><tr><th scope="row"><a href="#curl-dans-un-script">curl dans un script</a></th><td data-th="Méthode">Adresse</td><td data-th="Reprend après un redémarrage">Oui</td><td data-th="Événements répétés">Une page, après un arrêt au mauvais moment</td></tr><tr><th scope="row"><a href="#logstash-avec-http_poller">Logstash avec http_poller</a></th><td data-th="Méthode">Adresse</td><td data-th="Reprend après un redémarrage">Non, il relit tout</td><td data-th="Événements répétés">Refusés grâce à leur identifiant</td></tr></tbody></table>
+<p>Les configurations de cette page viennent du dépôt de l’extension, où elles ont été essayées sur les événements d’un vrai WordPress. Ce sont des exemples : remplacez les adresses et ajoutez le compte de votre destination. Les <a href="https://github.com/jeremygachet/central-observability-connector/blob/main/docs/other-tools.md">notes complètes</a>, en anglais, donnent les versions et ce qui a été testé.</p></div></section>
+<section class="split prose" id="lire-le-fichier-du-collecteur"><h2>Lire le fichier du collecteur</h2><div><p>Commencez par <a href="../guide/#relier-votre-supervision">relier le collecteur</a>. Sa sortie par défaut est faite pour l’OpenTelemetry Collector. Pour tous les autres outils, ajoutez <code>--format flat</code> :</p>
+<div class="cmd"><code>python3 collector/collector.py --url https://example.com --site example.com --format flat --token example.token --state example.state --output /var/lib/centobs/example.com.ndjson</code><button type="button" data-copy></button></div>
+<ul><li><strong>Utilisez le même compte.</strong> Seul le compte du collecteur peut lire ses fichiers : lancez votre outil sous ce compte.</li><li><strong>Ne laissez pas votre outil arrêté longtemps.</strong> À 50 Mo, le fichier est renommé, et un seul ancien fichier est gardé. Ce que votre outil n’a pas lu avant le renommage suivant est perdu.</li></ul>
+<h3 id="opentelemetry-collector">OpenTelemetry Collector</h3>
+<p>Il lit la sortie par défaut, sans <code>--format flat</code>. Il vous faut la distribution « contrib », <code>otelcol-contrib</code>, car la version ordinaire ne sait pas lire ce type de fichier. Faites écrire la sortie du script dans <code>/var/lib/centobs/example.jsonl</code>, puis utilisez cette configuration :</p>
+<div class="file"><div><span>opentelemetry-collector.yaml</span><button type="button" data-copy="opentelemetry-collector.yaml"></button></div><pre tabindex="0"><code>receivers:
+  otlp_json_file:
+    include: [/var/lib/centobs/*.jsonl, /var/lib/centobs/*.jsonl.1]
+    start_at: beginning
+    force_flush_period: 0s
+    storage: file_storage
+    include_file_name: false
+exporters:
+  otlp_http:
+    endpoint: https://otlp.example.com
+    headers:
+      Authorization: &quot;Bearer ${env:OTLP_TOKEN}&quot;
+    retry_on_failure:
+      max_elapsed_time: 0s
+    sending_queue:
+      storage: file_storage
+      block_on_overflow: true
+extensions:
+  file_storage:
+    directory: /var/lib/otelcol/offsets
+service:
+  extensions: [file_storage]
+  pipelines:
+    logs:
+      receivers: [otlp_json_file]
+      exporters: [otlp_http]</code></pre></div>
+<ul><li>Créez d’abord le dossier <code>offsets</code>, sur un disque conservé. Il contient la position dans les fichiers et les événements en attente.</li><li>Si votre supervision répond 401, 403, 404 ou 500, le Collector jette les événements et continue. Prévoyez une alerte sur les mots <code>Exporting failed. Dropping data</code>.</li><li>Il s’agit uniquement de journaux, sans métriques ni traces. Votre outil peut en tirer des métriques, comme la moyenne de <code>centobs.request.duration</code>.</li></ul>
+<p>La <a href="https://github.com/jeremygachet/central-observability-connector/blob/main/docs/opentelemetry.md">page OpenTelemetry</a> du dépôt, en anglais, explique chaque ligne.</p>
+<p>Pour envoyer les événements à Elasticsearch, utilisez plutôt celle-ci :</p>
+<div class="file"><div><span>opentelemetry-collector-elasticsearch.yaml</span><button type="button" data-copy="opentelemetry-collector-elasticsearch.yaml"></button></div><pre tabindex="0"><code>receivers:
+  otlp_json_file:
+    include: [/var/lib/centobs/*.jsonl, /var/lib/centobs/*.jsonl.1]
+    start_at: beginning
+    force_flush_period: 0s
+    storage: file_storage
+    include_file_name: false
+processors:
+  transform:
+    log_statements:
+      - set(log.attributes[&quot;elasticsearch.document_id&quot;], log.attributes[&quot;log.record.uid&quot;])
+exporters:
+  elasticsearch:
+    endpoints: [&quot;https://elasticsearch.example.com:9200&quot;]
+    user: wordpress-events
+    password: ${env:ELASTIC_PASSWORD}
+    logs_dynamic_id:
+      enabled: true
+    retry:
+      max_retries: 1000000
+    sending_queue:
+      storage: file_storage
+      block_on_overflow: true
+      queue_size: 10000
+extensions:
+  file_storage:
+    directory: /var/lib/otelcol/offsets
+service:
+  extensions: [file_storage]
+  pipelines:
+    logs:
+      receivers: [otlp_json_file]
+      processors: [transform]
+      exporters: [elasticsearch]</code></pre></div>
+<p>Les événements arrivent dans le data stream <code>logs-generic.otel-default</code>. Vérifiez avant de commencer que le compte a le droit d’y écrire : si Elasticsearch refuse chaque événement, ils sont perdus.</p>
+<h3 id="filebeat">Filebeat</h3>
+<div class="file"><div><span>filebeat.yaml</span><button type="button" data-copy="filebeat.yaml"></button></div><pre tabindex="0"><code>filebeat.inputs:
+  - type: filestream
+    id: wordpress-events
+    paths: [/var/lib/centobs/*.ndjson, /var/lib/centobs/*.ndjson.1]
+    parsers:
+      - ndjson: { target: &quot;&quot;, overwrite_keys: true, add_error_key: true }
+processors:
+  - fingerprint:
+      fields: [site, event_id]
+      target_field: &quot;@metadata._id&quot;
+output.elasticsearch:
+  hosts: [&quot;https://elasticsearch.example.com:9200&quot;]
+  index: wordpress-events
+  op_type: create
+setup.template.enabled: false</code></pre></div>
+<p>Créez l’index avant le premier événement, par exemple dans les Dev Tools de Kibana. Sinon, Elasticsearch devine le type des champs. Cet index convient aussi à Logstash, Vector et Fluent Bit.</p>
+<div class="file"><div><span>elasticsearch-index.txt</span><button type="button" data-copy="elasticsearch-index.txt"></button></div><pre tabindex="0"><code>PUT wordpress-events
+{
+  &quot;mappings&quot;: {
+    &quot;dynamic_templates&quot;: [
+      { &quot;messages&quot;: { &quot;match&quot;: [&quot;*_message&quot;], &quot;mapping&quot;: { &quot;type&quot;: &quot;text&quot; } } },
+      { &quot;durations&quot;: { &quot;match&quot;: [&quot;*_ms&quot;, &quot;memory_peak_mb&quot;], &quot;mapping&quot;: { &quot;type&quot;: &quot;double&quot; } } },
+      { &quot;texts&quot;: { &quot;match_mapping_type&quot;: &quot;string&quot;, &quot;mapping&quot;: { &quot;type&quot;: &quot;keyword&quot;, &quot;ignore_above&quot;: 1024 } } }
+    ],
+    &quot;properties&quot;: {
+      &quot;@timestamp&quot;: { &quot;type&quot;: &quot;date&quot; }
+    }
+  }
+}</code></pre></div>
+<h3 id="logstash">Logstash</h3>
+<div class="file"><div><span>logstash.conf</span><button type="button" data-copy="logstash.conf"></button></div><pre tabindex="0"><code>input {
+  file {
+    path =&gt; [&quot;/var/lib/centobs/*.ndjson&quot;, &quot;/var/lib/centobs/*.ndjson.1&quot;]
+    start_position =&gt; &quot;beginning&quot;
+    sincedb_path =&gt; &quot;/usr/share/logstash/data/centobs.sincedb&quot;
+    codec =&gt; json { ecs_compatibility =&gt; disabled }
+  }
+}
+filter {
+  fingerprint {
+    source =&gt; [&quot;site&quot;, &quot;event_id&quot;]
+    concatenate_sources =&gt; true
+    method =&gt; &quot;SHA256&quot;
+    target =&gt; &quot;[@metadata][id]&quot;
+  }
+  mutate { remove_field =&gt; [&quot;host&quot;, &quot;path&quot;, &quot;log&quot;, &quot;event&quot;, &quot;@version&quot;] }
+}
+output {
+  elasticsearch {
+    hosts =&gt; [&quot;https://elasticsearch.example.com:9200&quot;]
+    index =&gt; &quot;wordpress-events&quot;
+    document_id =&gt; &quot;%{[@metadata][id]}&quot;
+    action =&gt; &quot;create&quot;
+    silence_errors_in_log =&gt; [&quot;version_conflict_engine_exception&quot;]
+  }
+}</code></pre></div>
+<p>Réglez <code>queue.type: persisted</code> dans <code>logstash.yml</code>. Avec la file d’attente par défaut, des événements déjà lus sont perdus si Logstash est tué pendant qu’Elasticsearch ne répond pas.</p>
+<h3 id="vector">Vector</h3>
+<div class="file"><div><span>vector.yaml</span><button type="button" data-copy="vector.yaml"></button></div><pre tabindex="0"><code>data_dir: /var/lib/vector
+sources:
+  centobs:
+    type: file
+    include: [/var/lib/centobs/*.ndjson, /var/lib/centobs/*.ndjson.1]
+transforms:
+  events:
+    type: remap
+    inputs: [centobs]
+    drop_on_error: true
+    source: |
+      . = object!(parse_json!(string!(.message)))
+      .id = sha2(string!(.site) + &quot;/&quot; + string!(.event_id))
+sinks:
+  elasticsearch:
+    type: elasticsearch
+    inputs: [events]
+    endpoints: [&quot;https://elasticsearch.example.com:9200&quot;]
+    bulk: { action: create, index: wordpress-events }
+    id_key: id
+    encoding: { except_fields: [id] }
+    acknowledgements: { enabled: true }</code></pre></div>
+<p>La position dans le fichier n’avance qu’une fois les événements reçus par Elasticsearch. Un événement répété apparaît dans les journaux comme une erreur <code>version_conflict_engine_exception</code> : il est déjà enregistré, et rien n’est perdu.</p>
+<h3 id="fluent-bit">Fluent Bit</h3>
+<div class="file"><div><span>fluent-bit.yaml</span><button type="button" data-copy="fluent-bit.yaml"></button></div><pre tabindex="0"><code>service:
+  flush: 5
+  storage.path: /var/lib/fluent-bit/buffer
+parsers:
+  - name: centobs
+    format: json
+    time_key: &quot;@timestamp&quot;
+    time_format: &quot;%Y-%m-%dT%H:%M:%S.%LZ&quot;
+pipeline:
+  inputs:
+    - name: tail
+      tag: centobs
+      path: /var/lib/centobs/*.ndjson,/var/lib/centobs/*.ndjson.1
+      parser: centobs
+      read_from_head: true
+      storage.type: filesystem
+      db: /var/lib/fluent-bit/centobs.db
+  outputs:
+    - name: es
+      match: centobs
+      host: elasticsearch.example.com
+      port: 9200
+      tls: on
+      index: wordpress-events
+      suppress_type_name: on
+      write_operation: create
+      generate_id: on
+      buffer_size: 10M
+      retry_limit: no_limits</code></pre></div>
+<p>Gardez <code>storage.type: filesystem</code> et <code>retry_limit: no_limits</code>. Sans eux, des événements sont perdus quand la destination s’arrête.</p>
+<h3 id="grafana-alloy-et-loki">Grafana Alloy et Loki</h3>
+<div class="file"><div><span>alloy.conf</span><button type="button" data-copy="alloy.conf"></button></div><pre tabindex="0"><code>local.file_match &quot;centobs&quot; {
+  path_targets = [{ __path__ = &quot;/var/lib/centobs/*.ndjson&quot; }]
+}
+
+loki.source.file &quot;centobs&quot; {
+  targets    = local.file_match.centobs.targets
+  forward_to = [loki.process.centobs.receiver]
+}
+
+loki.process &quot;centobs&quot; {
+  stage.json {
+    expressions = { time = &quot;\&quot;@timestamp\&quot;&quot;, site = &quot;&quot;, event_name = &quot;&quot; }
+  }
+  stage.timestamp {
+    source = &quot;time&quot;
+    format = &quot;RFC3339Nano&quot;
+  }
+  stage.labels {
+    values = { site = &quot;&quot;, event_name = &quot;&quot; }
+  }
+  stage.label_drop {
+    values = [&quot;filename&quot;]
+  }
+  forward_to = [loki.write.default.receiver]
+}
+
+loki.write &quot;default&quot; {
+  endpoint {
+    url = &quot;https://loki.example.com/loki/api/v1/push&quot;
+    max_backoff_retries = 0
+  }
+}</code></pre></div>
+<p>Loki n’a pas d’identifiant d’événement : un événement répété est enregistré deux fois. Des événements peuvent se perdre dans deux cas :</p>
+<ul><li>Si Alloy est tué pendant que Loki ne répond pas, les événements en cours d’envoi sont perdus.</li><li>Si le collecteur renomme son fichier pendant qu’Alloy est arrêté, ce qu’Alloy n’avait pas lu est perdu.</li></ul></div></section>
+<section class="split prose" id="appeler-ladresse-de-lextension"><h2>Appeler l’adresse de l’extension</h2><div><p>L’adresse est <code>https://example.com/wp-json/central-observability-connector/v1/events</code>, avec le jeton dans l’en-tête <code>X-Centobs-Token</code>. Créez le jeton et collez son empreinte comme dans le <a href="../guide/#relier-votre-supervision">guide</a>, même si vous n’utilisez pas le collecteur ensuite.</p>
+<ul><li><strong>Protégez le jeton.</strong> Gardez-le dans un fichier lisible par un seul compte, dans une variable d’environnement ou dans le coffre de l’outil. Ne le mettez jamais dans l’adresse, qui finit dans les journaux.</li><li><strong>Ne suivez pas les redirections,</strong> et ne désactivez jamais la vérification des certificats. Le jeton pourrait partir vers un autre serveur.</li><li><strong>Les champs ne sont pas contrôlés.</strong> Un site piraté peut envoyer n’importe quoi. Les configurations ci-dessous empêchent un événement de choisir son site, son identifiant ou sa destination.</li><li><strong>Un seul lecteur par site.</strong> Le nombre d’événements perdus est calculé pour un seul.</li></ul>
+<p>Si le site utilise les permaliens simples, l’adresse est <code>https://example.com/?rest_route=/central-observability-connector/v1/events</code>, et les paramètres suivent avec <code>&amp;</code>.</p>
+<h3 id="filebeat-avec-cel">Filebeat avec cel</h3>
+<p>Le meilleur choix sans le collecteur. Il faut Filebeat 9.6 ou plus récent.</p>
+<div class="file"><div><span>filebeat-cel.yaml</span><button type="button" data-copy="filebeat-cel.yaml"></button></div><pre tabindex="0"><code>filebeat.inputs:
+  - type: cel
+    id: wordpress-example.com
+    interval: 1m
+    resource.url: https://example.com/wp-json/central-observability-connector/v1/events?
+    resource.timeout: 120s
+    resource.redirect.follow: false
+    secret_state:
+      token: ${CENTOBS_TOKEN}
+    program: |
+      state.?cursor.orValue({&quot;stream&quot;: &quot;&quot;, &quot;after&quot;: &quot;0&quot;, &quot;checkpoint&quot;: &quot;0&quot;}).as(position,
+        request(&quot;GET&quot;, state.url + {
+          &quot;stream&quot;: [position.stream],
+          &quot;after&quot;: [position.after],
+          &quot;checkpoint&quot;: [position.checkpoint],
+          &quot;limit&quot;: [&quot;1000&quot;],
+        }.format_query()).with({
+          &quot;Header&quot;: {&quot;X-Centobs-Token&quot;: [state.secret.token]},
+        }).do_request().as(answer,
+          answer.StatusCode != 200 || !(&quot;X-Centobs-Count&quot; in answer.Header) ?
+            state.with({
+              &quot;events&quot;: {&quot;error&quot;: {&quot;message&quot;: &quot;refused, or not from the plugin: status &quot; + string(answer.StatusCode)}},
+              &quot;want_more&quot;: false,
+            })
+          :
+            answer.Body.decode_json_stream().as(events,
+              string(size(events)) != answer.Header[&quot;X-Centobs-Count&quot;][0] ?
+                state.with({&quot;events&quot;: {&quot;error&quot;: {&quot;message&quot;: &quot;cut answer&quot;}}, &quot;want_more&quot;: false})
+              :
+                state.with({
+                  &quot;events&quot;: events.map(e, {&quot;message&quot;: e.drop(&quot;@metadata&quot;).encode_json()}),
+                  &quot;cursor&quot;: {
+                    &quot;stream&quot;: answer.Header[&quot;X-Centobs-Stream&quot;][0],
+                    &quot;after&quot;: answer.Header[&quot;X-Centobs-Cursor&quot;][0],
+                    &quot;checkpoint&quot;: answer.Header[&quot;X-Centobs-Checkpoint&quot;][0],
+                  },
+                  &quot;want_more&quot;: answer.Header[&quot;X-Centobs-More&quot;][0] == &quot;1&quot;,
+                })
+            )
+        )
+      )
+processors:
+  - drop_event:
+      when.has_fields: [error.message]
+  - decode_json_fields:
+      fields: [message]
+      target: &quot;&quot;
+      overwrite_keys: true
+  - drop_fields:
+      fields: [message]
+  - add_fields:
+      target: &quot;&quot;
+      fields: { site: example.com }
+  - fingerprint:
+      fields: [site, event_id]
+      target_field: &quot;@metadata._id&quot;
+output.elasticsearch:
+  hosts: [&quot;https://elasticsearch.example.com:9200&quot;]
+  index: wordpress-events
+  op_type: create
+setup.template.enabled: false</code></pre></div>
+<p>Rangez le jeton dans le coffre de Filebeat avec <code>filebeat keystore add CENTOBS_TOKEN</code>. Après une erreur, la même page est redemandée une minute plus tard.</p>
+<h3 id="curl-dans-un-script">curl dans un script</h3>
+<p>Il écrit un fichier que tous les outils ci-dessus savent lire, sauf l’OpenTelemetry Collector. Il faut curl 7.84 ou plus récent, et <a href="https://jqlang.org/">jq</a>.</p>
+<div class="file"><div><span>pull.sh</span><button type="button" data-copy="pull.sh"></button></div><pre tabindex="0"><code>#!/bin/sh
+set -eu
+umask 077
+site=example.com
+url=https://example.com/wp-json/central-observability-connector/v1/events
+cd /var/lib/centobs
+stream='' after=0 checkpoint=0 pages=0 more=1
+[ ! -s position ] || read -r stream after checkpoint &lt; position
+# After a crash or a full disk, the last line may be cut: the next one must not stick to it.
+[ ! -s events.ndjson ] || [ -z &quot;$(tail -c 1 events.ndjson)&quot; ] || echo &gt;&gt; events.ndjson
+while [ &quot;$more&quot; = 1 ] &amp;&amp; [ &quot;$pages&quot; -lt 50 ]; do
+  : &gt; page
+  curl -fsS --proto =https --max-time 120 --max-filesize 5000000 -H @token.header -o page \
+    -w '%header{x-centobs-stream} %header{x-centobs-cursor} %header{x-centobs-checkpoint} %header{x-centobs-count} %header{x-centobs-more}\n' \
+    -G -d &quot;stream=$stream&quot; -d &quot;after=$after&quot; -d &quot;checkpoint=$checkpoint&quot; -d limit=1000 &quot;$url&quot; &gt; answer
+  read -r stream after checkpoint count more &lt; answer
+  # Only ordinary field names, then our own &quot;site&quot;: an event can choose neither its site nor its destination (&quot;@metadata&quot;).
+  grep '^{&quot;event_id&quot;:' page | jq -c --arg site &quot;$site&quot; \
+    'with_entries(select(.key | test(&quot;\\A(@timestamp|[a-z_]+)\\z&quot;))) + {site: $site}' &gt; clean
+  if [ &quot;$(grep -c '^{&quot;event_id&quot;:' clean || true)&quot; != &quot;$count&quot; ]; then
+    echo &quot;cut answer, or not from the plugin&quot; &gt;&amp;2; exit 1
+  fi
+  cat clean &gt;&gt; events.ndjson
+  echo &quot;$stream $after $checkpoint&quot; &gt; position.tmp
+  mv position.tmp position
+  pages=$((pages + 1))
+done</code></pre></div>
+<ul><li>Le fichier <code>token.header</code>, lisible par ce seul compte, contient une ligne : <code>X-Centobs-Token:</code> suivi du jeton.</li><li>Lancez le script chaque minute avec cron ou un timer systemd, jamais deux fois en même temps.</li><li>Rien ne limite la taille de <code>events.ndjson</code> : prévoyez une rotation, par exemple avec logrotate.</li></ul>
+<h3 id="logstash-avec-http_poller">Logstash avec http_poller</h3>
+<p>Pour les petits sites seulement. Cette entrée ne retient pas sa position : elle relit à chaque fois les 1 000 événements les plus anciens. Elle convient à un site qui enregistre moins de 1 000 événements en trois jours. Au-delà, utilisez le collecteur et la <a href="#logstash">configuration Logstash</a> ci-dessus.</p>
+<div class="file"><div><span>logstash-http-poller.conf</span><button type="button" data-copy="logstash-http-poller.conf"></button></div><pre tabindex="0"><code>input {
+  http_poller {
+    urls =&gt; {
+      site =&gt; {
+        url =&gt; &quot;https://example.com/wp-json/central-observability-connector/v1/events?limit=1000&quot;
+        headers =&gt; { &quot;X-Centobs-Token&quot; =&gt; &quot;${CENTOBS_TOKEN}&quot; }
+      }
+    }
+    schedule =&gt; { every =&gt; &quot;5m&quot; }
+    request_timeout =&gt; 120
+    codec =&gt; json_lines { ecs_compatibility =&gt; disabled decode_size_limit_bytes =&gt; 5000000 }
+  }
+}
+filter {
+  if [@metadata][input][http_poller][response][status_code] != 200 or ![event_id] { drop {} }
+  mutate { replace =&gt; { &quot;site&quot; =&gt; &quot;example.com&quot; } }
+  fingerprint {
+    source =&gt; [&quot;site&quot;, &quot;event_id&quot;]
+    concatenate_sources =&gt; true
+    method =&gt; &quot;SHA256&quot;
+    target =&gt; &quot;[@metadata][id]&quot;
+  }
+}
+output {
+  elasticsearch {
+    hosts =&gt; [&quot;https://elasticsearch.example.com:9200&quot;]
+    index =&gt; &quot;wordpress-events&quot;
+    document_id =&gt; &quot;%{[@metadata][id]}&quot;
+    action =&gt; &quot;create&quot;
+    silence_errors_in_log =&gt; [&quot;version_conflict_engine_exception&quot;]
+  }
+}</code></pre></div>
+<p>Vérifiez que l’adresse de votre site ne redirige pas : lors des tests, Logstash 9.6.0 a envoyé le jeton à la nouvelle adresse, même avec <code>follow_redirects =&gt; false</code>.</p>
+<h3 id="écrire-votre-propre-lecteur">Écrire votre propre lecteur</h3>
+<table class="stack c2"><thead><tr><th>Paramètre</th><th>Contenu</th></tr></thead><tbody><tr><th scope="row"><code>after</code></th><td data-th="Contenu">Dernière position reçue, 0 la première fois</td></tr><tr><th scope="row"><code>stream</code></th><td data-th="Contenu">Dernière valeur reçue de <code>X-Centobs-Stream</code>, vide la première fois</td></tr><tr><th scope="row"><code>checkpoint</code></th><td data-th="Contenu">Dernière valeur reçue de <code>X-Centobs-Checkpoint</code>, 0 la première fois</td></tr><tr><th scope="row"><code>limit</code></th><td data-th="Contenu">Événements par page. Le site n’en envoie jamais plus de 1 000 à la fois</td></tr></tbody></table>
+<p>La réponse contient un objet JSON par ligne, sans le nom du site. Ses en-têtes disent comment continuer :</p>
+<table class="stack c2"><thead><tr><th>En-tête</th><th>Contenu</th></tr></thead><tbody><tr><th scope="row"><code>X-Centobs-Cursor</code></th><td data-th="Contenu">Prochaine valeur de <code>after</code></td></tr><tr><th scope="row"><code>X-Centobs-Stream</code></th><td data-th="Contenu">Nom de la numérotation en cours. Il change quand la table est vidée ou qu’une sauvegarde est restaurée</td></tr><tr><th scope="row"><code>X-Centobs-Checkpoint</code></th><td data-th="Contenu">Date de la dernière ligne, qui révèle une sauvegarde restaurée</td></tr><tr><th scope="row"><code>X-Centobs-Count</code></th><td data-th="Contenu">Nombre d’événements envoyés. Si vous recevez moins de lignes, la réponse a été coupée</td></tr><tr><th scope="row"><code>X-Centobs-More</code></th><td data-th="Contenu"><code>1</code> si une autre page attend</td></tr></tbody></table></div></section>
+<section class="split prose" id="les-outils-qui-ne-conviennent-pas"><h2>Les outils qui ne conviennent pas</h2><div><ul><li><strong>Vector, Telegraf, Fluent Bit, Grafana Alloy et l’OpenTelemetry Collector</strong> ne savent pas suivre les pages de l’adresse. Sauf Telegraf, ils peuvent lire le fichier du collecteur.</li><li><strong>Telegraf</strong> enregistre des métriques : deux événements avec la même heure et les mêmes étiquettes s’écrasent, même quand il lit le fichier.</li></ul>
+<p>Les noms de produits sont des marques de leurs propriétaires. Ce projet n’est ni affilié à ces sociétés, ni approuvé par elles.</p></div></section>
+</main>
+
+<footer><div class="wrap"><h2 class="by"><svg aria-hidden="true"><use href="#jay-mark"/></svg><span>Les projets de <a href="../../">jaycreation</a></span></h2>
+<div class="more"><p><a href="../../bilby/">Bilby</a><br>Histoires pour enfants</p><p><a href="../../deskscribe/">DeskScribe</a><br>Transcription de réunions</p><p><a href="../../toolset/">Toolset</a><br>129 outils pour Claude Code</p><p><a href="../../js-cookie-consent-auto-managed/">JS cookie consent auto-managed</a><br>Consentement aux cookies</p><p><a href="../../kernelpulse/">KernelPulse</a><br>Moniteur de processus</p><p><a href="../../ocria-nano-desktop/">OCRia-nano Desktop</a><br>Du PDF au Markdown</p><p><a href="../">Central Observability Connector</a><br>Supervision pour WordPress</p><p><a href="../../krakathon-scoreboard/">Krakathon scoreboard</a><br>Scores d’un concours de code</p></div>
+<p class="legal"><a href="../../marque/">Marque et logo</a></p></div></footer>
+<script src="../../../assets/kit.js" defer></script>
+</body>
+</html>

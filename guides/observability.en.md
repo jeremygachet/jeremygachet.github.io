@@ -12,7 +12,7 @@ Everything happens in the WordPress administration, with an administrator accoun
 
    Open Settings, then Observability. The "Events stored" line shows how many events are waiting.
 
-To update, do the same with the new zip and choose "Replace current with uploaded". Settings and measurements are kept.
+To update, do the same with the new zip and choose "Replace current with uploaded". Settings and measurements are kept, and an update never turns an option on. If you use the collector, [update it first](#update).
 
 | Requirement | Detail |
 |---|---|
@@ -46,14 +46,19 @@ The site never connects to your machine. A script, the collector, reads the site
 4. **Start the collector**
 
    ```sh
-   python3 collector/collector.py --url https://example.com --site example.com --token example.token --state example.state --output example.ndjson
+   python3 collector/collector.py --url https://example.com --site example.com --token example.token --state example.state --output example.jsonl
    ```
 
    Replace example.com with your site. In WordPress, "Last pull" shows the time of the last reading.
+5. **Let your tool read the file**
+
+   The output follows the [OpenTelemetry](https://opentelemetry.io/) standard. For a tool that does not read it, such as Logstash or Filebeat, add `--format flat` to the command. The page [Logstash and other tools](page:observability-tools) has a configuration for each one.
 
 Have the collector restarted automatically, with systemd or a container for example. It tries again when the site does not answer and resumes where it was, but it stops if the disk is full.
 
 For several sites, start one collector per site, each with its own token, state and output files.
+
+A broken or hacked site can send up to 100,000 events per reading. Set a quota or an alert in your monitoring tool.
 
 ### Collector options
 
@@ -63,82 +68,80 @@ For several sites, start one collector per site, each with its own token, state 
 | `--site` | required | Name added to each event, to tell your sites apart |
 | `--token` | required | File that holds the token |
 | `--state` | required | File where the collector notes how far it has read |
-| `--output` | standard output | File of events. At 50 MB it becomes `example.ndjson.1`, which replaces the previous one |
+| `--output` | standard output | File of events. At 50 MB it becomes `example.jsonl.1`, which replaces the previous one |
+| `--format` | `otlp` | `otlp` for the OpenTelemetry format, `flat` for one simple JSON object per event |
 | `--interval` | 60 | Seconds between two readings. The wait grows up to 15 minutes after failures |
-| `--limit` | 1000 | Events per page, 5000 at most |
+| `--limit` | 1000 | Events asked per page. The site sends 1,000 at a time at most |
 | `--bearer` | off | Sends the token in `Authorization: Bearer`. Some login plugins then refuse the request |
 | `--once` | off | Reads once, then stops |
 
-## Read the events with your tool
+## Update
 
-The collector writes one JSON object per line, a format that most monitoring tools read. Point yours at the file given to `--output`.
+Update the collector first, then the plugin. An older collector does not know the new events and throws them away. The other way round is safe: a new collector understands an older plugin.
 
-- **Avoid duplicates.** Identify each event by `site` and `event_id` together, never by `event_id` alone: a hacked site could otherwise overwrite the events of another.
-- **Give access to the file.** Only the account that runs the collector can read it. Your tool must run under the same account, or as root.
-- **Set a limit.** A broken or hacked site can send up to 100,000 events per reading. Set a quota or an alert in your tool.
+From version 0.1.0 to 0.2.0:
 
-For Elasticsearch, the repository has a [Filebeat configuration](https://github.com/jeremygachet/central-observability-connector/blob/main/docs/elasticsearch.md) to adapt. It is an illustration, which the project's tests do not cover.
+1. **Stop the collector and replace it**
 
-### Read the address directly
+   Run `git pull` in its folder, or replace `collector.py`.
+2. **Choose the output format**
 
-A tool that can send an HTTPS request with a header can do without the collector. It must then keep the position itself and check what it receives.
+   The output is now in the OpenTelemetry format. To change nothing in your monitoring, add `--format flat` to the command. To use OpenTelemetry, give a new file name to `--output`. In both cases, keep the same `--state`: nothing is lost or repeated.
+3. **Start the collector, then update the plugin**
 
-```http
-GET https://example.com/wp-json/central-observability-connector/v1/events?after=0&limit=1000
-X-Centobs-Token: <the content of example.token>
-```
-
-If the site uses plain permalinks, the address is `https://example.com/?rest_route=/central-observability-connector/v1/events`.
-
-| Parameter | Content |
-|---|---|
-| `after` | Last position received, 0 the first time |
-| `stream` | Value of `X-Centobs-Stream` received last, empty the first time |
-| `checkpoint` | Value of `X-Centobs-Checkpoint` received last, 0 the first time |
-| `limit` | Events per page: 1000 by default, 5000 at most |
-
-The answer has one JSON object per line, without the `site` field, which the collector adds. Its headers say how to go on:
-
-| Header | Content |
-|---|---|
-| `X-Centobs-Cursor` | Next value of `after` |
-| `X-Centobs-Stream` | Name of the current numbering. It changes when the table is emptied or a backup is restored |
-| `X-Centobs-Checkpoint` | Date of the last row, which reveals a restored backup |
-| `X-Centobs-Count` | Number of events sent. If you receive fewer lines, the answer was cut |
-| `X-Centobs-More` | `1` if another page is waiting |
+   The collector refuses to mix both formats in one file, and says so.
 
 ## What is recorded
 
-There are three kinds of event, named in `event_name`. The [event format](https://github.com/jeremygachet/central-observability-connector/blob/main/docs/event-format.md) describes every field.
+There are five kinds of event. The [event format](https://github.com/jeremygachet/central-observability-connector/blob/main/docs/event-format.md) describes every field, with its name in both output formats.
 
 | Event | When | Content |
 |---|---|---|
-| `request` | At each request handled by PHP | Kind of page, method, response code, duration, database queries, memory. After a PHP fatal error: its type, class, file and line. If an attack is recognised: its category |
+| `request` | At each request handled by PHP | Kind of page, method, response code, duration, database queries, memory, and the details below |
 | `login_failed` | At each failed login | Number of attempts, never the name that was tried |
-| `site_state` | Once an hour at most, during a reading | Versions of WordPress, PHP and the theme, number of plugins, pending updates, failed logins, late scheduled tasks, page cache |
+| `site_change` | When the site changes | Plugin or theme installed, updated, activated, deactivated or deleted, WordPress updated, file editor used, new administrator. Never who did it |
+| `site_state` | Once an hour at most, during a reading | Versions, name of the theme, number of plugins and administrators, pending updates, failed logins, late scheduled tasks, page cache |
+| `admin_login` | At each login of an administrator, if you turn the option on | Date and time, without the name |
 
-The attack categories are `sql_injection`, `code_injection`, `path_traversal`, `xss`, `webshell`, `jndi`, `enumeration` and `scanner`. A category is a hint, not proof, and nothing is blocked.
+A request also says, when there is something to say:
+
+- **Failures:** PHP fatal errors, with their type, file, line and the files that led there, scheduled tasks that failed, and the number of e-mails that WordPress could not send.
+- **Slowness:** calls to other servers, with their number, their duration and how many failed. The name of the server is given when a call fails or takes one second or more.
+- **Security:** the category of a recognised attack. It is a hint, not proof, and nothing is blocked.
 
 The site keeps the events for about three days, up to 50,000 rows. If the collector stops for longer, `buffer_dropped` estimates how many were lost.
 
 ### What the plugin cannot see
 
 - Pages served by a cache, images and other files, which do not go through PHP. With a page cache, most visits are missing.
-- Errors that happen before the plugin is loaded.
-- WP-CLI commands.
+- Changes made without WordPress, by FTP or directly in the database. Whoever controls the site can also turn the plugin off, so set an alert for when no event arrives any more.
+- Calls to other servers made with cURL directly, and e-mails lost after WordPress handed them over.
+- Errors that happen before the plugin is loaded, and WP-CLI commands, except the changes they make to the site.
 
-## What is never recorded
+## What stays out
+
+These are never recorded, whatever the options:
 
 - The page address, its parameters, the search terms and the referring page.
-- The IP address, the browser, the cookies, the user name and the e-mail address.
-- The content of forms, the tokens and the text of error messages.
+- The IP address, the browser, the cookies, the user name and the e-mail address, as fields of an event.
+- The content of forms and the tokens.
 
-The page address, the IP address and the browser name are compared in memory with known attacks, then forgotten.
+The page address and the browser name are compared in memory with known attacks, then forgotten. The IP address is only compared with the list of malicious addresses, if you turn it on.
 
-### Names that can appear
+The text of error messages is not recorded either, unless you turn on [its option](#text-of-error-messages). That text can contain personal data.
 
-- The technical name of a content type, such as `page:book`.
-- The folder name of your theme and, after a fatal error, the plugin or theme file and the class of the error.
+### What can still concern a person
+
+No field is meant for personal data by default. Two things can still say something about a person:
+
+- The date of each visit to the administration and of each change, when one person runs the site.
+- A technical name that contains a person's name.
+
+These technical names can appear:
+
+- The content type, such as `page:book`, and the folder names of your plugins and themes.
+- After an error, the plugin or theme file and the class of the error.
+- The name of a scheduled task that failed, and the name of a server that your site calls.
 - The first part of the REST routes added by a plugin, such as `rest:/shop/v3/{...}`. If a plugin adds its path under a WordPress route, such as `/wp/v2/posts/smith`, the path can be recorded in full.
 
 WordPress offers a text for your privacy policy in Settings, Privacy, Policy Guide.
@@ -155,13 +158,27 @@ To change the token, create another one in a new file, paste its fingerprint int
 
 To report a vulnerability, use the [private form on GitHub](https://github.com/jeremygachet/central-observability-connector/security/advisories/new).
 
-## Settings
+## Options
 
-| Where | Setting | Default | Use |
-|---|---|---|---|
-| Settings, Observability | Recognise known attacks | On | Adds the attack category. Everything happens on the site |
-| Settings, Observability | List of malicious addresses | Off | Compares visitors' IP addresses with the IPsum list, which your server downloads from GitHub once a day. Only the word `malicious` or `suspicious` is kept |
-| `wp-config.php` | `CENTOBS_MAX_ROWS` | 50000 | Rows kept, 200,000 at most. 50,000 rows take about 13 MB |
+They are in Settings, Observability.
+
+| Option | At first | What to know |
+|---|---|---|
+| Recognise known attacks | On | Adds the attack category. Everything happens on the site |
+| List of malicious addresses | Off | Compares visitors' IP addresses with the IPsum list, which your server downloads from GitHub once a day. Only the word `malicious` or `suspicious` is kept |
+| Count PHP warnings | Off | Adds the number of warnings of each request, with the file and line of the first one. Counts nothing if another plugin already handles PHP errors |
+| Record the text of error messages | Off | Can contain personal data, see below |
+| Record administrator logins | Off | With a single administrator, it shows when that person works |
+
+The number of rows kept is set in `wp-config.php` with `CENTOBS_MAX_ROWS`: 50,000 by default, about 13 MB, and 200,000 at most.
+
+### Text of error messages
+
+This option keeps up to 300 characters of the text of fatal errors, of the first e-mail that fails and, if you count them, of the first warning.
+
+Before storing a message, the plugin masks e-mail and IP addresses, links, file paths, quoted text, long codes, numbers of four digits or more, and what the visitor sent. The collector then removes a message that still contains an e-mail address, a link or an IPv4 address.
+
+**This is not a guarantee.** A name read from your database can get through, as in "Customer Smith not found". Turn this option on only if your privacy policy allows it.
 
 ## If something goes wrong
 
@@ -186,15 +203,3 @@ A page cache is probably answering before PHP. The "Page cache" line in Settings
 ### Deactivating or deleting the plugin
 
 Deactivating empties the table and keeps the settings. Deleting removes the table, the settings, the scheduled tasks and the files. Copies in your database backups are not touched.
-
-## Coming in version 0.2.0
-
-These changes are being prepared and are not in the version you can download today.
-
-- **OpenTelemetry format.** The output will use the names of the OpenTelemetry standard. For now, it uses the plugin's own field names.
-- **Text of error messages,** as an option that is off by default. E-mail addresses, IP addresses, tokens and quoted text will be masked, but a name written in plain text could get through.
-- **More security events:** new administrator account, administrator login, plugin or theme installed or changed.
-- **More failures:** PHP warnings, e-mails that were not sent, scheduled tasks that failed.
-- **More on slow pages:** calls to outside services and time spent in the database.
-
-Form contents, IP addresses, user names and full page addresses will stay out.

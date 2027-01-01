@@ -12,7 +12,7 @@ Tout se fait dans l’administration de WordPress, avec un compte administrateur
 
    Ouvrez Réglages, puis Observabilité. La ligne « Événements enregistrés » indique combien d’événements attendent.
 
-Pour mettre à jour, faites de même avec le nouveau zip et choisissez de remplacer la version actuelle. Les réglages et les mesures sont conservés.
+Pour mettre à jour, faites de même avec le nouveau zip et choisissez de remplacer la version actuelle. Les réglages et les mesures sont conservés, et une mise à jour n’active jamais une option. Si vous utilisez le collecteur, [mettez-le à jour en premier](#mettre-à-jour).
 
 | Prérequis | Détail |
 |---|---|
@@ -46,14 +46,19 @@ Le site ne se connecte jamais à votre machine. Un script, le collecteur, lit le
 4. **Lancez le collecteur**
 
    ```sh
-   python3 collector/collector.py --url https://example.com --site example.com --token example.token --state example.state --output example.ndjson
+   python3 collector/collector.py --url https://example.com --site example.com --token example.token --state example.state --output example.jsonl
    ```
 
    Remplacez example.com par votre site. Dans WordPress, « Dernier relevé » donne l’heure de la dernière lecture.
+5. **Faites lire le fichier par votre outil**
+
+   La sortie suit la norme [OpenTelemetry](https://opentelemetry.io/). Pour un outil qui ne la lit pas, comme Logstash ou Filebeat, ajoutez `--format flat` à la commande. La page [Logstash et autres outils](page:observability-tools) donne une configuration pour chacun.
 
 Prévoyez une relance automatique du collecteur, par exemple avec systemd ou un conteneur. Il réessaie quand le site ne répond pas et reprend où il en était, mais il s’arrête si le disque est plein.
 
 Pour plusieurs sites, lancez un collecteur par site, chacun avec ses propres fichiers de jeton, d’état et de sortie.
+
+Un site en panne ou piraté peut envoyer jusqu’à 100 000 événements par lecture. Prévoyez un quota ou une alerte dans votre outil de supervision.
 
 ### Options du collecteur
 
@@ -63,85 +68,83 @@ Pour plusieurs sites, lancez un collecteur par site, chacun avec ses propres fic
 | `--site` | obligatoire | Nom ajouté à chaque événement, pour distinguer vos sites |
 | `--token` | obligatoire | Fichier qui contient le jeton |
 | `--state` | obligatoire | Fichier où le collecteur note jusqu’où il a lu |
-| `--output` | sortie standard | Fichier des événements. À 50 Mo, il devient `example.ndjson.1`, qui remplace le précédent |
+| `--output` | sortie standard | Fichier des événements. À 50 Mo, il devient `example.jsonl.1`, qui remplace le précédent |
+| `--format` | `otlp` | `otlp` pour le format OpenTelemetry, `flat` pour un objet JSON simple par événement |
 | `--interval` | 60 | Secondes entre deux lectures. L’attente s’allonge jusqu’à 15 minutes après des échecs |
-| `--limit` | 1000 | Événements par page, 5000 au maximum |
+| `--limit` | 1000 | Événements demandés par page. Le site en envoie 1 000 au maximum à la fois |
 | `--bearer` | non | Envoie le jeton dans `Authorization: Bearer`. Certaines extensions de connexion refusent alors la requête |
 | `--once` | non | Lit une fois, puis s’arrête |
 
-## Lire les événements avec votre outil
+## Mettre à jour
 
-Le collecteur écrit un objet JSON par ligne, un format que lisent la plupart des outils de supervision. Indiquez au vôtre le fichier donné à `--output`.
+Mettez à jour le collecteur, puis l’extension. Un ancien collecteur ne connaît pas les nouveaux événements et les jette. L’inverse est sans risque : un nouveau collecteur comprend une ancienne extension.
 
-- **Évitez les doublons.** Identifiez chaque événement par `site` et `event_id` ensemble, jamais par `event_id` seul : un site piraté pourrait sinon écraser les événements d’un autre.
-- **Donnez accès au fichier.** Seul le compte qui lance le collecteur peut le lire. Votre outil doit tourner sous le même compte, ou en root.
-- **Fixez une limite.** Un site en panne ou piraté peut envoyer jusqu’à 100 000 événements par lecture. Prévoyez un quota ou une alerte dans votre outil.
+De la version 0.1.0 à la 0.2.0 :
 
-Pour Elasticsearch, le dépôt propose une [configuration Filebeat](https://github.com/jeremygachet/central-observability-connector/blob/main/docs/elasticsearch.md) à adapter, en anglais. C’est une illustration, que les tests du projet ne couvrent pas.
+1. **Arrêtez le collecteur et remplacez-le**
 
-### Lire l’adresse directement
+   Lancez `git pull` dans son dossier, ou remplacez `collector.py`.
+2. **Choisissez le format de sortie**
 
-Un outil capable d’envoyer une requête HTTPS avec un en-tête peut se passer du collecteur. Il doit alors retenir lui-même la position et contrôler ce qu’il reçoit.
+   La sortie est maintenant au format OpenTelemetry. Pour ne rien changer dans votre supervision, ajoutez `--format flat` à la commande. Pour utiliser OpenTelemetry, donnez un nouveau nom de fichier à `--output`. Dans les deux cas, gardez le même `--state` : rien n’est perdu ni répété.
+3. **Lancez le collecteur, puis mettez à jour l’extension**
 
-```http
-GET https://example.com/wp-json/central-observability-connector/v1/events?after=0&limit=1000
-X-Centobs-Token: <le contenu de example.token>
-```
-
-Si le site utilise les permaliens simples, l’adresse est `https://example.com/?rest_route=/central-observability-connector/v1/events`.
-
-| Paramètre | Contenu |
-|---|---|
-| `after` | Dernière position reçue, 0 la première fois |
-| `stream` | Dernière valeur reçue de `X-Centobs-Stream`, vide la première fois |
-| `checkpoint` | Dernière valeur reçue de `X-Centobs-Checkpoint`, 0 la première fois |
-| `limit` | Événements par page : 1000 par défaut, 5000 au maximum |
-
-La réponse contient un objet JSON par ligne, sans le champ `site`, que le collecteur ajoute. Ses en-têtes disent comment continuer :
-
-| En-tête | Contenu |
-|---|---|
-| `X-Centobs-Cursor` | Prochaine valeur de `after` |
-| `X-Centobs-Stream` | Nom de la numérotation en cours. Il change quand la table est vidée ou qu’une sauvegarde est restaurée |
-| `X-Centobs-Checkpoint` | Date de la dernière ligne, qui révèle une sauvegarde restaurée |
-| `X-Centobs-Count` | Nombre d’événements envoyés. Si vous recevez moins de lignes, la réponse a été coupée |
-| `X-Centobs-More` | `1` si une autre page attend |
+   Le collecteur refuse de mélanger les deux formats dans un fichier, et le dit.
 
 ## Ce qui est enregistré
 
-Il y a trois sortes d’événements, nommées dans `event_name`. Le [format des événements](https://github.com/jeremygachet/central-observability-connector/blob/main/docs/event-format.md), en anglais, décrit chaque champ.
+Il y a cinq sortes d’événements. Le [format des événements](https://github.com/jeremygachet/central-observability-connector/blob/main/docs/event-format.md), en anglais, décrit chaque champ, avec son nom dans les deux formats de sortie.
 
 | Événement | Quand | Contenu |
 |---|---|---|
-| `request` | À chaque requête traitée par PHP | Type de page, méthode, code de réponse, durée, requêtes SQL, mémoire. Après une erreur fatale de PHP : son type, sa classe, son fichier et sa ligne. Si une attaque est reconnue : sa catégorie |
+| `request` | À chaque requête traitée par PHP | Type de page, méthode, code de réponse, durée, requêtes SQL, mémoire, et les détails ci-dessous |
 | `login_failed` | À chaque connexion ratée | Nombre d’essais, jamais le nom essayé |
-| `site_state` | Une fois par heure au plus, pendant une lecture | Versions de WordPress, de PHP et du thème, nombre d’extensions, mises à jour en attente, connexions ratées, tâches planifiées en retard, cache de pages |
+| `site_change` | Quand le site change | Extension ou thème installé, mis à jour, activé, désactivé ou supprimé, WordPress mis à jour, éditeur de fichiers utilisé, nouvel administrateur. Jamais qui l’a fait |
+| `site_state` | Une fois par heure au plus, pendant une lecture | Versions, nom du thème, nombre d’extensions et d’administrateurs, mises à jour en attente, connexions ratées, tâches planifiées en retard, cache de pages |
+| `admin_login` | À chaque connexion d’un administrateur, si vous activez l’option | Date et heure, sans le nom |
 
-Les catégories d’attaque sont `sql_injection`, `code_injection`, `path_traversal`, `xss`, `webshell`, `jndi`, `enumeration` et `scanner`. Une catégorie est un indice, pas une preuve, et rien n’est bloqué.
+Une requête précise aussi, quand il y a quelque chose à dire :
+
+- **Les pannes :** erreurs fatales de PHP, avec leur type, leur fichier, leur ligne et les fichiers qui y ont mené, tâches planifiées en échec, et nombre d’e-mails que WordPress n’a pas pu envoyer.
+- **Les lenteurs :** appels vers d’autres serveurs, avec leur nombre, leur durée et le nombre d’échecs. Le nom du serveur est donné quand un appel échoue ou dure une seconde ou plus.
+- **La sécurité :** catégorie d’une attaque reconnue. C’est un indice, pas une preuve, et rien n’est bloqué.
 
 Le site garde les événements environ trois jours, dans la limite de 50 000 lignes. Si le collecteur s’arrête plus longtemps, `buffer_dropped` estime combien ont été perdus.
 
 ### Ce que l’extension ne voit pas
 
 - Les pages servies par un cache, les images et les autres fichiers, qui ne passent pas par PHP. Avec un cache de pages, la plupart des visites manquent.
-- Les erreurs survenues avant le chargement de l’extension.
-- Les commandes WP-CLI.
+- Les changements faits sans WordPress, par FTP ou directement dans la base. Qui contrôle le site peut aussi désactiver l’extension : prévoyez une alerte quand plus aucun événement n’arrive.
+- Les appels à d’autres serveurs faits directement avec cURL, et les e-mails perdus après leur remise par WordPress.
+- Les erreurs survenues avant le chargement de l’extension, et les commandes WP-CLI, sauf les changements qu’elles font sur le site.
 
-## Ce qui n’est jamais enregistré
+## Ce qui reste exclu
+
+Ceci n’est jamais enregistré, quelles que soient les options :
 
 - L’adresse de la page, ses paramètres, les mots cherchés et la page d’origine.
-- L’adresse IP, le navigateur, les cookies, le nom d’utilisateur et l’adresse e-mail.
-- Le contenu des formulaires, les jetons et le texte des messages d’erreur.
+- L’adresse IP, le navigateur, les cookies, le nom d’utilisateur et l’adresse e-mail, en tant que champs d’un événement.
+- Le contenu des formulaires et les jetons.
 
-L’adresse de la page, l’adresse IP et le nom du navigateur sont comparés en mémoire à des attaques connues, puis oubliés.
+L’adresse de la page et le nom du navigateur sont comparés en mémoire à des attaques connues, puis oubliés. L’adresse IP n’est comparée qu’à la liste d’adresses malveillantes, si vous l’activez.
 
-### Les noms qui peuvent apparaître
+Le texte des messages d’erreur n’est pas enregistré non plus, sauf si vous activez [son option](#texte-des-messages-derreur). Ce texte peut contenir des données personnelles.
 
-- Le nom technique d’un type de contenu, comme `page:book`.
-- Le nom du dossier de votre thème et, après une erreur fatale, le fichier de l’extension ou du thème et la classe de l’erreur.
+### Ce qui peut encore concerner une personne
+
+Par défaut, aucun champ n’est prévu pour une donnée personnelle. Deux choses peuvent encore dire quelque chose d’une personne :
+
+- La date de chaque visite dans l’administration et de chaque changement, quand une seule personne gère le site.
+- Un nom technique qui contient le nom d’une personne.
+
+Ces noms techniques peuvent apparaître :
+
+- Le type de contenu, comme `page:book`, et le nom des dossiers de vos extensions et de vos thèmes.
+- Après une erreur, le fichier de l’extension ou du thème et la classe de l’erreur.
+- Le nom d’une tâche planifiée en échec, et celui d’un serveur que votre site appelle.
 - Le début des routes REST ajoutées par une extension, comme `rest:/shop/v3/{...}`. Si une extension place son chemin sous une route de WordPress, comme `/wp/v2/posts/dupont`, il peut être enregistré en entier.
 
-WordPress propose un texte pour votre politique de confidentialité dans Réglages, Confidentialité, Guide de politique de confidentialité.
+WordPress propose un texte pour votre politique de confidentialité dans Réglages, Confidentialité, Guide de politique.
 
 ## Accès et sécurité
 
@@ -155,13 +158,27 @@ Pour changer de jeton, créez-en un autre dans un nouveau fichier, collez son em
 
 Pour signaler une faille, utilisez le [formulaire privé de GitHub](https://github.com/jeremygachet/central-observability-connector/security/advisories/new).
 
-## Réglages
+## Options
 
-| Où | Réglage | Par défaut | Rôle |
-|---|---|---|---|
-| Réglages, Observabilité | Reconnaître les attaques connues | Oui | Ajoute la catégorie de l’attaque. Tout se passe sur le site |
-| Réglages, Observabilité | Liste d’adresses malveillantes | Non | Compare l’adresse IP des visiteurs à la liste IPsum, que votre serveur télécharge depuis GitHub une fois par jour. Seul le mot `malicious` ou `suspicious` est gardé |
-| `wp-config.php` | `CENTOBS_MAX_ROWS` | 50000 | Lignes gardées, 200 000 au maximum. 50 000 lignes occupent environ 13 Mo |
+Elles se trouvent dans Réglages, Observabilité.
+
+| Option | Au départ | À savoir |
+|---|---|---|
+| Reconnaître les attaques connues | Activée | Ajoute la catégorie de l’attaque. Tout se passe sur le site |
+| Liste d’adresses malveillantes | Désactivée | Compare l’adresse IP des visiteurs à la liste IPsum, que votre serveur télécharge depuis GitHub une fois par jour. Seul le mot `malicious` ou `suspicious` est gardé |
+| Compter les avertissements PHP | Désactivée | Ajoute le nombre d’avertissements de chaque requête, avec le fichier et la ligne du premier. Ne compte rien si une autre extension gère déjà les erreurs de PHP |
+| Enregistrer le texte des messages d’erreur | Désactivée | Peut contenir des données personnelles, voir ci-dessous |
+| Enregistrer les connexions des administrateurs | Désactivée | S’il n’y a qu’un administrateur, montre quand cette personne travaille |
+
+Le nombre de lignes gardées se règle dans `wp-config.php` avec `CENTOBS_MAX_ROWS` : 50 000 par défaut, soit environ 13 Mo, et 200 000 au maximum.
+
+### Texte des messages d’erreur
+
+Cette option garde jusqu’à 300 caractères du texte des erreurs fatales, du premier e-mail en échec et, si vous les comptez, du premier avertissement.
+
+Avant d’enregistrer un message, l’extension masque les adresses e-mail et IP, les liens, les chemins de fichiers, le texte entre guillemets, les longs codes, les nombres de quatre chiffres ou plus et ce que le visiteur a envoyé. Le collecteur retire ensuite un message qui contient encore une adresse e-mail, un lien ou une adresse IPv4.
+
+**Ce n’est pas une garantie.** Un nom lu dans votre base peut passer, comme dans « Client Dupont introuvable ». N’activez cette option que si votre politique de confidentialité le permet.
 
 ## En cas de problème
 
@@ -186,15 +203,3 @@ Un cache de pages répond sans doute avant PHP. La ligne « Cache de pages » da
 ### Désactiver ou supprimer l’extension
 
 La désactivation vide la table et garde les réglages. La suppression retire la table, les réglages, les tâches planifiées et les fichiers. Les copies présentes dans vos sauvegardes de base de données ne sont pas touchées.
-
-## Prévu dans la version 0.2.0
-
-Ces changements sont en préparation : ils ne sont pas dans la version téléchargeable aujourd’hui.
-
-- **Format OpenTelemetry.** La sortie prendra les noms de la norme OpenTelemetry. Pour l’instant, elle utilise les noms de champs de l’extension.
-- **Texte des messages d’erreur,** en option désactivée par défaut. Les adresses e-mail, adresses IP, jetons et textes entre guillemets seront masqués, mais un nom écrit en clair pourrait passer.
-- **Plus d’événements de sécurité :** nouveau compte administrateur, connexion d’un administrateur, extension ou thème installé ou modifié.
-- **Plus de pannes signalées :** avertissements PHP, e-mails non envoyés, tâches planifiées en échec.
-- **Plus de détails sur les lenteurs :** appels vers des services externes et temps passé dans la base de données.
-
-Le contenu des formulaires, les adresses IP, les noms d’utilisateurs et les adresses complètes des pages resteront exclus.
