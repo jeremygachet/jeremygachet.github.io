@@ -7,8 +7,8 @@
   /* Copy buttons */
   for (const b of $$('[data-copy]')) {
     const word = b.textContent = fr ? 'Copier' : 'Copy';
-    const code = $('code', b.parentNode);
-    b.setAttribute('aria-label', `${word}: ${code.textContent}`);
+    const code = $('code', b.closest('.file') ?? b.parentNode);
+    b.setAttribute('aria-label', `${word}: ${b.dataset.copy || code.textContent}`);
     b.addEventListener('click', async () => {
       try { await navigator.clipboard.writeText(code.textContent); b.textContent = fr ? 'Copié' : 'Copied'; }
       catch { getSelection().selectAllChildren(code); b.textContent = fr ? 'Sélectionné' : 'Selected'; }

@@ -163,6 +163,9 @@ dl dt:first-child{margin-top:0}
 dd>*+*{margin-top:8px}
 
 /* Long texts: the guide and the tool pages */
+.contents{padding-top:clamp(32px,4vw,52px)}
+.contents ul{list-style:none;display:flex;flex-wrap:wrap;gap:4px 26px}
+.contents a{display:block;padding-block:8px;font-weight:600}
 .prose>div>*+*{margin-top:16px}
 .prose>div>.cmd+.cmd{margin-top:8px}
 .prose>div>h3{margin-top:34px;font-size:20px}
@@ -170,6 +173,12 @@ dd>*+*{margin-top:8px}
 .prose ul{padding-left:20px;max-width:66ch}
 .prose li+li{margin-top:6px}
 .prose .steps>li+li{margin-top:0}
+.file{background:var(--sheet);border-radius:4px}
+.file>div{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 6px 6px 18px;font-weight:600;border-bottom:1px solid var(--line)}
+.file button{flex:none;font:inherit;font-size:15px;min-height:44px;min-width:84px;border:0;border-radius:4px;background:var(--ink);color:var(--bg);cursor:pointer}
+.file button:empty{display:none}
+.file pre{padding:16px 18px;line-height:1.5;white-space:pre;overflow-x:auto;overflow-wrap:normal}
+.file code{overflow-wrap:normal}
 .code{background:var(--sheet);border-radius:4px;padding:16px 18px;line-height:1.5}
 
 footer{padding-block:36px 44px;background:var(--sheet)}

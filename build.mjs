@@ -2,7 +2,7 @@
 // Usage: node build.mjs            Nothing to install: Node.js 24 or later is enough.
 import fs from 'node:fs';
 import path from 'node:path';
-import { esc, inline, markdown, sections, slug } from './markdown.mjs';
+import { esc, file, inline, markdown, sections, slug } from './markdown.mjs';
 import { STRIPS } from './strips.mjs';
 import { makePages } from './content.mjs';
 
@@ -61,8 +61,12 @@ const stepFields = (l, name) => {
 };
 const STEPS = Object.fromEntries(LANGS.map((l) => [l, Object.fromEntries(ENTRIES.transform_csv.fields.steps.items.properties.operation.enum.map((name) => [name, stepFields(l, name)]))]));
 
+/** The guides of Central Observability Connector. {{name}} is replaced by the file of guides/configs/, the same in both languages. */
+const guide = (name) => Object.fromEntries(LANGS.map((l) => [l, sections(`\n${read(path.join(ROOT, `guides/${name}.${l}.md`)).replace(/^\{\{(.+)\}\}$/gm, (_, f) => file(f, read(path.join(ROOT, 'guides/configs', f)).trimEnd()))}`)]));
+const OBSERVABILITY = { guide: guide('observability'), tools: guide('observability-tools') };
+
 // --- Pages ---------------------------------------------------------------------
-const pages = makePages({ FAMILIES, TOOLS, GUIDE, COUNT });
+const pages = makePages({ FAMILIES, TOOLS, GUIDE, COUNT, OBSERVABILITY });
 const byKey = new Map(pages.map((p) => [p.key, p]));
 const dir = (p, l) => (l === 'fr' ? 'fr/' : '') + p.slug[l];
 
@@ -78,6 +82,7 @@ function context(p, l) {
   /** Turns the links of the Markdown files into links of the site. */
   const link = (href) => {
     if (/^https?:/.test(href)) return href;
+    if (href.startsWith('page:')) return url(href.slice(5));
     const [file, hash] = href.split('#'), base = path.posix.basename(file, '.md');
     if (/^(complete-list|liste-compl)/.test(hash ?? '')) return url('toolset', 'tools');
     if (!file) return ids.has(hash) ? url('toolset', hash) : `#${hash}`;

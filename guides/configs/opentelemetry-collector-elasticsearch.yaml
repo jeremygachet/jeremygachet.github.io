@@ -1,0 +1,34 @@
+receivers:
+  otlp_json_file:
+    include: [/var/lib/centobs/*.jsonl, /var/lib/centobs/*.jsonl.1]
+    start_at: beginning
+    force_flush_period: 0s
+    storage: file_storage
+    include_file_name: false
+processors:
+  transform:
+    log_statements:
+      - set(log.attributes["elasticsearch.document_id"], log.attributes["log.record.uid"])
+exporters:
+  elasticsearch:
+    endpoints: ["https://elasticsearch.example.com:9200"]
+    user: wordpress-events
+    password: ${env:ELASTIC_PASSWORD}
+    logs_dynamic_id:
+      enabled: true
+    retry:
+      max_retries: 1000000
+    sending_queue:
+      storage: file_storage
+      block_on_overflow: true
+      queue_size: 10000
+extensions:
+  file_storage:
+    directory: /var/lib/otelcol/offsets
+service:
+  extensions: [file_storage]
+  pipelines:
+    logs:
+      receivers: [otlp_json_file]
+      processors: [transform]
+      exporters: [elasticsearch]

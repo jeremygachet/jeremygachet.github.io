@@ -15,7 +15,10 @@ export function inline(s, link = (h) => h) {
 
 /** A command with its copy button; the script writes the button's words. */
 export const command = (c) => `<div class="cmd"><code>${esc(c)}</code><button type="button" data-copy></button></div>`;
-const code = (lang, body) => (lang === 'json' ? `<pre class="code">${esc(body)}</pre>` : body.split('\n').filter(Boolean).map(command).join(''));
+/** Files and data stay in one block; anything else is a list of commands to copy. */
+/** A whole file with its copy button, named after the file. */
+export const file = (name, body) => `<div class="file"><div><span>${esc(name)}</span><button type="button" data-copy="${esc(name)}"></button></div><pre tabindex="0"><code>${esc(body)}</code></pre></div>`;
+const code = (lang, body) => (['json', 'php'].includes(lang) ? `<pre class="code">${esc(body)}</pre>` : body.split('\n').filter(Boolean).map(command).join(''));
 const cells = (row) => row.trim().replace(/^\||\|$/g, '').split(/(?<!\\)\|/).map((c) => c.trim().replaceAll('\\|', '|'));
 
 export function markdown(text, link) {
@@ -26,6 +29,7 @@ export function markdown(text, link) {
     if (!line.trim()) { i++; continue; }
     if ((m = line.match(/^```(\w*)/))) { i++; const body = run((x) => !x.startsWith('```')); i++; out.push(code(m[1], body.join('\n'))); continue; }
     if ((m = line.match(/^(#{2,4}) (.+)$/))) { i++; out.push(`<h${m[1].length} id="${slug(m[2])}">${inline(m[2], link)}</h${m[1].length}>`); continue; }
+    if (line.startsWith('<div class="file">')) { const end = lines.findIndex((x, n) => n >= i && x.endsWith('</pre></div>')); out.push(lines.slice(i, end + 1).join('\n')); i = end + 1; continue; }
     if (line.startsWith('|')) {
       const [head, , ...rows] = run((x) => x.startsWith('|')).map(cells);
       out.push(`<table class="stack c${head.length}"><thead><tr>${head.map((c) => `<th>${inline(c, link)}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c, n) => (n ? `<td data-th="${esc(head[n])}">${inline(c, link)}</td>` : `<th scope="row">${inline(c, link)}</th>`)).join('')}</tr>`).join('')}</tbody></table>`);
